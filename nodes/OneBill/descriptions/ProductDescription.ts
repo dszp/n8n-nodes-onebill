@@ -288,4 +288,27 @@ export const productFields: INodeProperties[] = [
 			},
 		],
 	},
+	{
+		displayName: 'Options',
+		name: 'options',
+		type: 'collection',
+		placeholder: 'Add Option',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['product'],
+				operation: ['getAll'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Sellable Only',
+				name: 'sellableOnly',
+				type: 'boolean',
+				default: false,
+				description:
+					'Whether to return only price plans that can be sold today: active, started, and not past their end date. Reads each product in full, one request per product, and drops products with no sellable plan. Defaults to false.',
+			},
+		],
+	},
 ];

@@ -1,14 +1,14 @@
 {
 	"name": "@dszp/n8n-nodes-onebill",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"description": "n8n community node for the OneBill billing and subscription management API",
 	"license": "MIT",
 	"homepage": "https://github.com/dszp/n8n-nodes-onebill",
-    "author": {
-        "name": "David Szpunar",
-        "email": "davidszp@gmail.com",
-        "url": "https://david.szpunar.com"
-    },
+	"author": {
+		"name": "David Szpunar",
+		"email": "davidszp@gmail.com",
+		"url": "https://david.szpunar.com"
+	},
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/dszp/n8n-nodes-onebill.git"
@@ -40,10 +40,10 @@
 	},
 	"devDependencies": {
 		"@n8n/node-cli": "*",
-		"eslint": "9.32.0",
-		"prettier": "3.6.2",
-		"release-it": "^19.0.4",
-		"typescript": "5.9.2"
+		"eslint": "9.39.5",
+		"prettier": "3.10.3",
+		"release-it": "^21.2.0",
+		"typescript": "5.9.3"
 	},
 	"peerDependencies": {
 		"n8n-workflow": "*"

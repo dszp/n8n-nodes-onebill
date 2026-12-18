@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.4.0 (2026-12-17)
+
+Payment details, order pricing and sellable plans. Verified against a live tenant: all 78
+subscribers, all 98 price plans, and Validate on a test account, with the tenant's order count
+unchanged before and after.
+
+### New Features
+
+- **Subscriber > Get Payment Method Status** returns whether the account has a payment method on
+  file and the kind of its default (`card`, `bank` or `other`), and nothing else. An expired card
+  counts as on file: the processor may update it automatically, so a failed charge is the reliable
+  signal, not the expiry date.
+- **Product > Get Many > Sellable Only** keeps only price plans that can be sold today: active,
+  started and not past their end date. A plan's status alone is not enough, because a plan past
+  its end date still reads `ACTIVE`. It reads each product in full, one request per product.
+
+### Changed
+
+- **No output item carries payment details any more.** OneBill's subscriber record includes
+  `payInfo`, every stored card and bank account with the holder's name, expiry, bank name and
+  billing address in the clear. Subscriber > Get used to return it; every operation now removes
+  `payInfo`, `creditCardInfo` and `echeckInfo` from its output. Updates are unaffected: they read
+  the record internally and write it back whole.
+- **Order > Validate returns a refusal as output instead of failing.** A refused order, such as a
+  price below a charge's floor, now produces `{ ok: false, problems: [{ code, message, values }] }`;
+  an accepted one carries `ok: true` alongside OneBill's response. Validate now sends only the
+  per-element fields it documents, so an order-level flag cannot reach it.
+- Development tools updated: eslint 9.39.5, prettier 3.10.3, release-it 21, TypeScript 5.9.3.
+  `@n8n/node-cli` stays on 0.22: version 1.x adds lint rules that require moving authentication
+  into the credential, which is planned as its own release.
+
 ## 0.3.0 (2026-08-07)
 
 Orders, quotes and documents. Everything below was verified against a live tenant; OneBill's

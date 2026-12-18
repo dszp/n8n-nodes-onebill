@@ -61,6 +61,12 @@ export const subscriberOperations: INodeProperties[] = [
 				action: 'Get many subscribers',
 			},
 			{
+				name: 'Get Payment Method Status',
+				value: 'getPaymentMethodStatus',
+				description: 'Whether the subscriber has a payment method on file, and its kind. No card or bank details are returned.',
+				action: 'Get payment method status of a subscriber',
+			},
+			{
 				name: 'Get Subscriptions',
 				value: 'getSubscriptions',
 				description: 'Retrieve all subscriptions for a subscriber',
@@ -367,7 +373,7 @@ export const subscriberFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['subscriber'],
-				operation: ['get', 'update', 'close', 'suspend', 'resume', 'reopen', 'getBalance', 'getSubscriptions', 'getContacts', 'getDocuments', 'addContact', 'updateContact', 'removeContact'],
+				operation: ['get', 'update', 'close', 'suspend', 'resume', 'reopen', 'getBalance', 'getPaymentMethodStatus', 'getSubscriptions', 'getContacts', 'getDocuments', 'addContact', 'updateContact', 'removeContact'],
 			},
 		},
 		description: 'The account number of the subscriber',

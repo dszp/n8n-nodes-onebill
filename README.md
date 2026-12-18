@@ -32,10 +32,26 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 > **`netAmount` includes tax** — the opposite of the usual convention. Use `subtotal` for the
 > pre-tax figure. `currency` is a symbol (`$`), not an ISO code.
 
+> **No card or bank details leave this node.** OneBill's subscriber record carries every stored
+> payment method: the numbers are masked, but the cardholder's name, the expiry, the bank's name
+> and the billing address are not. The node removes `payInfo` from every output item, whatever the
+> operation. **Get Payment Method Status** returns only `onFile` and the kind of the default method
+> (`card`, `bank` or `other`). An expired card still counts as on file, because the payment
+> processor may update it automatically.
+
+> **Validate prices an order without saving it**, with tax. It sends only the per-element fields
+> listed in the node, so it cannot carry an order-level flag. A refusal, such as a price below a
+> charge's floor (`10ORD3113`), is returned as output with `ok: false` and a `problems` list.
+> `referenceId` is the price plan's ID, not its code.
+
+> **A plan's status does not say whether it can be sold.** A plan past its end date still reads
+> `ACTIVE`. Product > Get Many > **Sellable Only** reads each product in full and keeps only plans
+> that are active, started and not ended.
+
 
 ### Subscriber
 - Create, Get, Get Many, Update, Close, Suspend, Resume, Reopen
-- Get Balance, Get Subscriptions, Get Documents
+- Get Balance, Get Payment Method Status, Get Subscriptions, Get Documents
 - Get Contacts, Add Contact, Update Contact, Remove Contact
 
 ### Lead
@@ -86,7 +102,7 @@ The OneBill API has approximately 135 endpoints across 13 services. This node cu
 
 | Resource | Service | Operations |
 |----------|---------|------------|
-| **Subscriber** | SubscriberService | Create, Get, Get Many, Update, Close, Suspend, Resume, Reopen, Get Balance, Get Subscriptions, Get Documents, Get Contacts, Add Contact, Update Contact, Remove Contact |
+| **Subscriber** | SubscriberService | Create, Get, Get Many, Update, Close, Suspend, Resume, Reopen, Get Balance, Get Payment Method Status, Get Subscriptions, Get Documents, Get Contacts, Add Contact, Update Contact, Remove Contact |
 | **Lead** | SubscriberService | Create, Get, Get Many, Update, Convert to Subscriber |
 | **Order** | OrderService | Create, Get, Get Many, Validate, Activate, Update Quote, Get Quote Document |
 | **Invoice** | InvoiceService | Get, Get Many, Modify |

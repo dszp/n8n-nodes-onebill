@@ -51,7 +51,7 @@ export const orderOperations: INodeProperties[] = [
 			{
 				name: 'Validate',
 				value: 'validate',
-				description: 'Validate an order before placing it',
+				description: 'Price an order, with tax, without placing it. Nothing is saved.',
 				action: 'Validate an order',
 			},
 		],
@@ -104,6 +104,19 @@ export const orderFields: INodeProperties[] = [
 		},
 		description:
 			'The order elements as a JSON array. Each element specifies a product/bundle, quantity, and optional attributes.',
+	},
+	{
+		displayName:
+			'Validate sends only these fields per element: type, referenceId (the price plan ID, not its code), actionType, quantity, fulfilledDate, term, termMode, shipAddId and overrideCharge. A refusal, such as a price below the floor, is returned as output with ok set to false.',
+		name: 'validateNotice',
+		type: 'notice',
+		default: '',
+		displayOptions: {
+			show: {
+				resource: ['order'],
+				operation: ['validate'],
+			},
+		},
 	},
 	{
 		displayName: 'Additional Fields',
