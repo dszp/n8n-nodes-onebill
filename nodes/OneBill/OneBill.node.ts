@@ -13,6 +13,14 @@ import type {
 	JsonObject,
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError } from 'n8n-workflow';
+import {
+	isPlanSellable,
+	isProductSellable,
+	paymentMethodStatus,
+	stripPaymentDetails,
+	validateOrderBody,
+	validationProblems,
+} from './Safety';
 
 /**
  * Parse a JSON string from a node parameter, providing a user-friendly error
@@ -345,6 +353,13 @@ export class OneBill implements INodeType {
 					responseData = await handleVendor.call(this, operation, i);
 				} else {
 					throw new NodeApiError(this.getNode(), { message: `Unknown resource: ${resource}` } as JsonObject);
+				}
+
+				// No card or bank detail leaves this node, from any operation. See Safety.ts.
+				if (responseData instanceof BinaryItems) {
+					for (const item of responseData.items) stripPaymentDetails(item.json);
+				} else {
+					stripPaymentDetails(responseData);
 				}
 
 				if (responseData instanceof BinaryItems) {
@@ -793,6 +808,16 @@ async function handleSubscriber(
 		);
 	}
 
+	if (operation === 'getPaymentMethodStatus') {
+		const accountNumber = this.getNodeParameter('accountNumber', i) as string;
+		const response = await oneBillApiRequest.call(
+			this,
+			'GET',
+			`/rest/SubscriberService/v1/subscribers/${encodeURIComponent(accountNumber)}`,
+		);
+		return { accountNumber, ...paymentMethodStatus(response) };
+	}
+
 	if (operation === 'getBalance') {
 		const accountNumber = this.getNodeParameter('accountNumber', i) as string;
 		const response = await oneBillApiRequest.call(
@@ -1002,23 +1027,40 @@ async function handleOrder(
 	operation: string,
 	i: number,
 ): Promise<IDataObject | IDataObject[] | BinaryItems> {
-	if (operation === 'create' || operation === 'validate') {
+	if (operation === 'validate') {
+		const body = validateOrderBody(
+			this.getNodeParameter('accountNumber', i) as string,
+			parseJsonField(this.getNode(), this.getNodeParameter('orderElements', i) as string, 'Order Elements'),
+		);
+		// A refusal is an answer about the order, not a failed call, so it is output rather than
+		// thrown: inspect the in-band error ourselves and raise only what is not a refusal.
+		const response = await oneBillApiRequest.call(
+			this,
+			'POST',
+			'/rest/OrderService/v1/order/validate',
+			body,
+			{},
+			true,
+		);
+		const problems = validationProblems(response);
+		if (problems.length > 0) {
+			return { ok: false, problems };
+		}
+		assertNoApiError.call(this, response);
+		return { ok: true, ...response };
+	}
+
+	if (operation === 'create') {
 		const body: IDataObject = {
 			accountNumber: this.getNodeParameter('accountNumber', i) as string,
 			orderElement: parseJsonField(this.getNode(), this.getNodeParameter('orderElements', i) as string, 'Order Elements'),
 		};
-		if (operation === 'create') {
-			const additionalFields = this.getNodeParameter('additionalFields', i) as IDataObject;
-			if (additionalFields.orderAttributes) {
-				additionalFields.orderAttributes = parseJsonField(this.getNode(), additionalFields.orderAttributes as string, 'Order Attributes');
-			}
-			Object.assign(body, additionalFields);
+		const additionalFields = this.getNodeParameter('additionalFields', i) as IDataObject;
+		if (additionalFields.orderAttributes) {
+			additionalFields.orderAttributes = parseJsonField(this.getNode(), additionalFields.orderAttributes as string, 'Order Attributes');
 		}
-		const endpoint =
-			operation === 'create'
-				? '/rest/OrderService/v1/order'
-				: '/rest/OrderService/v1/order/validate';
-		return await oneBillApiRequest.call(this, 'POST', endpoint, body);
+		Object.assign(body, additionalFields);
+		return await oneBillApiRequest.call(this, 'POST', '/rest/OrderService/v1/order', body);
 	}
 
 	if (operation === 'get') {
@@ -1357,16 +1399,47 @@ async function handleProduct(
 		const qs: IDataObject = { ...filters };
 		const limit = returnAll ? undefined : (this.getNodeParameter('limit', i) as number);
 		assertSearchable(this.getNode(), qs, i);
+		const options = this.getNodeParameter('options', i, {}) as IDataObject;
 
-		return await oneBillApiRequestAllItems.call(
+		if (!options.sellableOnly) {
+			return await oneBillApiRequestAllItems.call(
+				this,
+				'GET',
+				'/rest/ProductService/v1/products',
+				{},
+				qs,
+				'product',
+				limit,
+			);
+		}
+
+		// The list carries no price plans, so read each product in full and keep only what can be
+		// sold today. The limit applies to products returned, after filtering.
+		const summaries = await oneBillApiRequestAllItems.call(
 			this,
 			'GET',
 			'/rest/ProductService/v1/products',
 			{},
 			qs,
 			'product',
-			limit,
 		);
+		const now = Date.now();
+		const sellable: IDataObject[] = [];
+		for (const summary of summaries) {
+			if (!isProductSellable(summary, now) || !summary.code) continue;
+			const product = await oneBillApiRequest.call(
+				this,
+				'GET',
+				`/rest/ProductService/v1/products/${encodeURIComponent(summary.code as string)}`,
+			);
+			if (!isProductSellable(product, now)) continue;
+			const plans = ((product.pricePlanInfos as IDataObject[]) ?? []).filter((p) => isPlanSellable(p, now));
+			if (plans.length === 0) continue;
+			delete product.status;
+			sellable.push({ ...product, pricePlanInfos: plans });
+			if (limit && sellable.length >= limit) break;
+		}
+		return sellable;
 	}
 
 	if (operation === 'update') {
