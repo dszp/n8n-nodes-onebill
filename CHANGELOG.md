@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1 (2026-12-17)
+
+### Fixed
+
+- **Saving the credential uses the credential's own test**, which logs in the same way every
+  request does. The node's separate credential test used n8n's deprecated `request` helper,
+  which failed n8n's verification scan.
+
 ## 0.5.0 (2026-12-17)
 
 The OneBill login moved into the credential, which is what n8n's verification scan requires.
