@@ -1,4 +1,4 @@
-import { createHash } from 'crypto';
+import { oneBillBaseUrl } from '../../credentials/OneBillApi.credentials';
 import type {
 	IExecuteFunctions,
 	IHookFunctions,
@@ -10,91 +10,6 @@ import type {
 	JsonObject,
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError } from 'n8n-workflow';
-
-/**
- * Validate and normalize the base URL from credentials.
- * Strips trailing slash and enforces HTTPS to prevent credential leakage over HTTP.
- */
-function validateBaseUrl(
-	context: IExecuteFunctions | ILoadOptionsFunctions | IHookFunctions | IWebhookFunctions,
-	rawBaseUrl: string,
-): string {
-	const baseUrl = rawBaseUrl.replace(/\/$/, '');
-	if (!baseUrl.startsWith('https://')) {
-		throw new NodeOperationError(context.getNode(),
-			'Base URL must use HTTPS to protect credentials during transmission',
-			{ description: `The configured base URL '${baseUrl}' does not use HTTPS. Update the OneBill credentials to use an HTTPS URL.` },
-		);
-	}
-	return baseUrl;
-}
-
-// Module-level token cache
-const tokenCache = new Map<string, { token: string; expiresAt: number }>();
-
-/**
- * SHA256-hash a password string and return the lowercase hex digest.
- */
-export function hashPassword(password: string): string {
-	return createHash('sha256').update(password).digest('hex');
-}
-
-/**
- * Clear a cached token entry.
- */
-export function clearTokenCache(cacheKey: string): void {
-	tokenCache.delete(cacheKey);
-}
-
-/**
- * Acquire (or return cached) OAuth access token for OneBill.
- */
-export async function getAccessToken(
-	this: IExecuteFunctions | ILoadOptionsFunctions | IHookFunctions | IWebhookFunctions,
-	credentials: IDataObject,
-): Promise<string> {
-	const tenantId = credentials.tenantId as string;
-	const username = credentials.username as string;
-	const cacheKey = `${tenantId}:${username}`;
-
-	const cached = tokenCache.get(cacheKey);
-	if (cached && cached.expiresAt > Date.now()) {
-		return cached.token;
-	}
-
-	const baseUrl = validateBaseUrl(this, credentials.baseUrl as string);
-	const clientSecret = credentials.clientSecret as string;
-	const password = credentials.password as string;
-	const scope = (credentials.scope as string) || 'trust';
-	const hashedPassword = hashPassword(password);
-
-	const options: IHttpRequestOptions = {
-		method: 'POST',
-		url: `${baseUrl}/oauth/token`,
-		qs: {
-			grant_type: 'password',
-			client_id: tenantId,
-			client_secret: clientSecret,
-			username,
-			password: hashedPassword,
-			scope,
-		},
-		json: true,
-	};
-
-	const response = (await this.helpers.httpRequest(options)) as IDataObject;
-
-	const accessToken = response.access_token as string;
-	const expiresIn = (response.expires_in as number) || 3600;
-
-	// Cache with 5-minute safety margin
-	tokenCache.set(cacheKey, {
-		token: accessToken,
-		expiresAt: Date.now() + (expiresIn - 300) * 1000,
-	});
-
-	return accessToken;
-}
 
 /**
  * OneBill's error code for "this order has no quote document".
@@ -139,6 +54,9 @@ export function assertNoApiError(
 /**
  * Make an authenticated API request to OneBill.
  *
+ * The credential owns the login: n8n runs its `preAuthentication` for a token, adds the headers,
+ * and on a 401 gets a new token and retries once.
+ *
  * Set `skipErrorCheck` when the caller needs to inspect an in-band error rather than have it
  * raised — the quote-document read reports an ordinary "no document" outcome that way, and it
  * is indistinguishable from a real failure until the error code is examined.  Callers that
@@ -153,67 +71,34 @@ export async function oneBillApiRequest(
 	skipErrorCheck = false,
 ): Promise<IDataObject> {
 	const credentials = await this.getCredentials('oneBillApi');
-	const baseUrl = validateBaseUrl(this, credentials.baseUrl as string);
-	const tenantId = credentials.tenantId as string;
-
-	let token = await getAccessToken.call(this, credentials);
+	let baseUrl: string;
+	try {
+		baseUrl = oneBillBaseUrl(credentials.baseUrl);
+	} catch (error) {
+		throw new NodeOperationError(this.getNode(), (error as Error).message);
+	}
 
 	const options: IHttpRequestOptions = {
 		method,
 		url: `${baseUrl}${endpoint}`,
-		headers: {
-			Authorization: `Bearer ${token}`,
-			'Content-Type': 'application/json',
-			Accept: 'application/json',
-			'X-OB-Tenant-Identifier': tenantId,
-		},
+		headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
 		qs,
 		json: true,
 	};
-
 	if (method !== 'GET' && method !== 'DELETE' && Object.keys(body).length > 0) {
 		options.body = body;
 	}
 
+	let response: IDataObject;
 	try {
-		const response = (await this.helpers.httpRequest(options)) as IDataObject;
-		if (!skipErrorCheck) {
-			assertNoApiError.call(this, response);
-		}
-		return response;
+		response = (await this.helpers.httpRequestWithAuthentication.call(this, 'oneBillApi', options)) as IDataObject;
 	} catch (error) {
-		// On 401, clear cache and retry once
-		if ((error as JsonObject).httpCode === '401' || (error as JsonObject).statusCode === 401) {
-			const cacheKey = `${tenantId}:${credentials.username as string}`;
-			clearTokenCache(cacheKey);
-
-			token = await getAccessToken.call(this, credentials);
-			options.headers = {
-				...options.headers,
-				Authorization: `Bearer ${token}`,
-			};
-
-			try {
-				const retryResponse = (await this.helpers.httpRequest(options)) as IDataObject;
-				if (!skipErrorCheck) {
-					assertNoApiError.call(this, retryResponse);
-				}
-				return retryResponse;
-			} catch (retryError) {
-				if (retryError instanceof NodeApiError) {
-					throw retryError;
-				}
-				throw new NodeApiError(this.getNode(), retryError as JsonObject, {
-					message: 'Authentication failed after token refresh',
-				});
-			}
-		}
-
-		if (error instanceof NodeApiError) {
-			throw error;
-		}
 		throw new NodeApiError(this.getNode(), error as JsonObject);
 	}
+	if (!skipErrorCheck) {
+		assertNoApiError.call(this, response);
+	}
+	return response;
 }
 
 /**
