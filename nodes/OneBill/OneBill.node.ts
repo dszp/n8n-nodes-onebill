@@ -1,11 +1,8 @@
 import type {
 	IExecuteFunctions,
-	ICredentialTestFunctions,
-	ICredentialsDecrypted,
 	IDataObject,
 	ILoadOptionsFunctions,
 	INode,
-	INodeCredentialTestResult,
 	INodeExecutionData,
 	INodePropertyOptions,
 	INodeType,
@@ -142,7 +139,6 @@ export class OneBill implements INodeType {
 			{
 				name: 'oneBillApi',
 				required: true,
-				testedBy: 'testOneBillCredential',
 			},
 		],
 		properties: [
@@ -219,72 +215,6 @@ export class OneBill implements INodeType {
 	};
 
 	methods = {
-		credentialTest: {
-			/* eslint-disable @n8n/community-nodes/no-deprecated-workflow-functions */
-			async testOneBillCredential(
-				this: ICredentialTestFunctions,
-				credential: ICredentialsDecrypted,
-			): Promise<INodeCredentialTestResult> {
-				const credentials = credential.data as IDataObject;
-				const baseUrl = (credentials.baseUrl as string).replace(/\/$/, '');
-				const tenantId = credentials.tenantId as string;
-				const clientSecret = credentials.clientSecret as string;
-				const username = credentials.username as string;
-				const password = credentials.password as string;
-				const scope = (credentials.scope as string) || 'trust';
-
-				try {
-					// Hash password
-					const { createHash } = await import('crypto');
-					const hashedPassword = createHash('sha256').update(password).digest('hex');
-
-					// Get token — ICredentialTestFunctions only exposes helpers.request
-					const tokenResponse = await this.helpers.request({
-						method: 'POST',
-						uri: `${baseUrl}/oauth/token`,
-						qs: {
-							grant_type: 'password',
-							client_id: tenantId,
-							client_secret: clientSecret,
-							username,
-							password: hashedPassword,
-							scope,
-						},
-						json: true,
-					});
-
-					const token = tokenResponse.access_token;
-
-					// Test API call
-					await this.helpers.request({
-						method: 'GET',
-						uri: `${baseUrl}/rest/ProductService/v1/products`,
-						headers: {
-							Authorization: `Bearer ${token}`,
-							'Content-Type': 'application/json',
-							Accept: 'application/json',
-							'X-OB-Tenant-Identifier': tenantId,
-						},
-						qs: {
-							resultCount: 1,
-						},
-						json: true,
-					});
-
-					return {
-						status: 'OK',
-						message: 'Connection successful',
-					};
-				} catch (error) {
-					return {
-						status: 'Error',
-						message: `Connection failed: ${(error as Error).message}`,
-					};
-				}
-			},
-			/* eslint-enable @n8n/community-nodes/no-deprecated-workflow-functions */
-		},
-
 		loadOptions: {
 			async getCustomFieldGroups(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 				const attributes = await loadDeclaredAttributes.call(this);
