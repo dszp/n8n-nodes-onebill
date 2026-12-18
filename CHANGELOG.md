@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0 (2026-12-17)
+
+The OneBill login moved into the credential, which is what n8n's verification scan requires.
+Tested in a running n8n against a live tenant, starting from an invalid token.
+
+### Changed
+
+- **The credential now gets the access token.** n8n runs its pre-authentication step to log in,
+  adds the `Authorization` and `X-OB-Tenant-Identifier` headers to every request, and on a 401
+  logs in again and retries once. The node's own token cache is gone. Existing credentials need
+  no change: the first run logs in.
+- **Saving the credential tests it** by reading one subscriber.
+- The Base URL must still start with `https://`; the check moved into the credential.
+- An error from a failed item keeps its HTTP status and description, and names the item.
+- Light and dark icons.
+- Dev tools: `@n8n/node-cli` 1.7. TypeScript stays on 5.9 and eslint on 9, because newer
+  versions break the n8n linter.
+
 ## 0.4.0 (2026-12-17)
 
 Payment details, order pricing and sellable plans. Verified against a live tenant: all 78

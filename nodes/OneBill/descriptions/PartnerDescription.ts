@@ -144,7 +144,7 @@ export const partnerFields: INodeProperties[] = [
 				type: 'json',
 				default: '[]',
 				description: 'The contacts for this partner or agent as a JSON array',
-				hint: 'e.g. [{"firstName": "Nathan", "lastName": "Smith", "communicationPoint": [{"type": "EMAIL", "value": "nathan@example.com"}]}]',
+				hint: 'e.g. [{"firstName": "Nathan", "communicationPoint": [{"type": "EMAIL", "value": "nathan@example.com"}]}]',
 			},
 			{
 				displayName: 'Country',

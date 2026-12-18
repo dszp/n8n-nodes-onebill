@@ -12,7 +12,7 @@ import type {
 	INodeTypeDescription,
 	JsonObject,
 } from 'n8n-workflow';
-import { NodeApiError, NodeOperationError } from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 import {
 	isPlanSellable,
 	isProductSellable,
@@ -127,7 +127,7 @@ export class OneBill implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'OneBill',
 		name: 'oneBill',
-		icon: 'file:oneBill.svg',
+		icon: { light: 'file:oneBill.svg', dark: 'file:oneBill.dark.svg' },
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
@@ -135,8 +135,8 @@ export class OneBill implements INodeType {
 		defaults: {
 			name: 'OneBill',
 		},
-		inputs: ['main'],
-		outputs: ['main'],
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
 		usableAsTool: true,
 		credentials: [
 			{
@@ -382,7 +382,12 @@ export class OneBill implements INodeType {
 					});
 					continue;
 				}
-				throw error;
+				// Both constructors hand back an error of their own class unchanged, so an API error keeps its HTTP
+				// status and description; anything else becomes an operation error on this item.
+				if (error instanceof NodeApiError) {
+					throw new NodeApiError(this.getNode(), error as unknown as JsonObject, { itemIndex: i });
+				}
+				throw new NodeOperationError(this.getNode(), error as Error, { itemIndex: i });
 			}
 		}
 

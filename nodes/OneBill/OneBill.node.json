@@ -1,6 +1,6 @@
 {
-	"node": "n8n-nodes-base.oneBill",
-	"nodeVersion": "0.4.0",
+	"node": "@dszp/n8n-nodes-onebill.oneBill",
+	"nodeVersion": "1.0",
 	"codexVersion": "1.0",
 	"categories": ["Finance & Accounting"],
 	"resources": {

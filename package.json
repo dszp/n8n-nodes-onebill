@@ -1,6 +1,6 @@
 {
 	"name": "@dszp/n8n-nodes-onebill",
-	"version": "0.4.0",
+	"version": "0.5.0",
 	"description": "n8n community node for the OneBill billing and subscription management API",
 	"license": "MIT",
 	"homepage": "https://github.com/dszp/n8n-nodes-onebill",
@@ -39,7 +39,7 @@
 		]
 	},
 	"devDependencies": {
-		"@n8n/node-cli": "*",
+		"@n8n/node-cli": "^1.7.0",
 		"eslint": "9.39.5",
 		"prettier": "3.10.3",
 		"release-it": "^21.2.0",

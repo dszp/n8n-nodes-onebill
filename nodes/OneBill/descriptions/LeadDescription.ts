@@ -185,7 +185,7 @@ export const leadFields: INodeProperties[] = [
 				type: 'json',
 				default: '[]',
 				description: 'The contacts for this lead as a JSON array',
-				hint: 'e.g. [{"firstName": "Nathan", "lastName": "Smith", "communicationPoint": [{"type": "EMAIL", "value": "nathan@example.com"}]}]',
+				hint: 'e.g. [{"firstName": "Nathan", "communicationPoint": [{"type": "EMAIL", "value": "nathan@example.com"}]}]',
 			},
 			{
 				displayName: 'Country',
@@ -412,7 +412,7 @@ export const leadFields: INodeProperties[] = [
 				type: 'json',
 				default: '[]',
 				description: 'The contacts for this lead as a JSON array',
-				hint: 'e.g. [{"firstName": "Nathan", "lastName": "Smith", "communicationPoint": [{"type": "EMAIL", "value": "nathan@example.com"}]}]',
+				hint: 'e.g. [{"firstName": "Nathan", "communicationPoint": [{"type": "EMAIL", "value": "nathan@example.com"}]}]',
 			},
 			{
 				displayName: 'Country',
