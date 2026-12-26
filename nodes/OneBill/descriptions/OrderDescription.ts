@@ -19,6 +19,12 @@ export const orderOperations: INodeProperties[] = [
 				action: 'Activate an order',
 			},
 			{
+				name: 'Convert Quote to Order',
+				value: 'convertQuote',
+				description: 'Turn a quote into an order that is pending billing, without activating it',
+				action: 'Convert quote to order',
+			},
+			{
 				name: 'Create',
 				value: 'create',
 				description: 'Create a new order',
@@ -45,8 +51,14 @@ export const orderOperations: INodeProperties[] = [
 			{
 				name: 'Update Quote',
 				value: 'updateQuote',
-				description: 'Update a quote order',
+				description: 'Send your own JSON to update a quote',
 				action: 'Update a quote',
+			},
+			{
+				name: 'Update Quote Fields',
+				value: 'updateQuoteFields',
+				description: 'Change the name or custom fields of a quote',
+				action: 'Update quote fields',
 			},
 			{
 				name: 'Validate',
@@ -62,7 +74,7 @@ export const orderOperations: INodeProperties[] = [
 export const orderFields: INodeProperties[] = [
 	{
 		displayName:
-			'OneBill applies an update as a whole-record replace. Send the complete record, not only the fields you are changing — anything omitted may be cleared, including custom field values. Read the record first and edit the result.',
+			'Every existing line you send must include its elementId. OneBill adds a line sent without one as a new line. A body with no orderElement is refused. Get the order first to read the IDs.',
 		name: 'orderUpdateQuoteNotice',
 		type: 'notice',
 		default: '',
@@ -192,7 +204,7 @@ export const orderFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['order'],
-				operation: ['get', 'activate', 'updateQuote', 'getQuoteDocument'],
+				operation: ['get', 'activate', 'convertQuote', 'updateQuote', 'updateQuoteFields', 'getQuoteDocument'],
 			},
 		},
 	},
@@ -213,6 +225,79 @@ export const orderFields: INodeProperties[] = [
 			},
 		},
 		description: 'The fields to update on the quote as a JSON object',
+	},
+
+	// ----------------------------------
+	//         order: convertQuote / updateQuoteFields
+	// ----------------------------------
+	{
+		displayName:
+			'Works on quotes in the Quote Created state whose lines have no terms, discounts or add-ons. Other quotes are left unchanged and the item fails.',
+		name: 'quoteWriteNotice',
+		type: 'notice',
+		default: '',
+		displayOptions: {
+			show: {
+				resource: ['order'],
+				operation: ['convertQuote', 'updateQuoteFields'],
+			},
+		},
+	},
+	{
+		displayName: 'Fields to Change',
+		name: 'quoteFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['order'],
+				operation: ['updateQuoteFields'],
+			},
+		},
+		description: 'Saving creates a new version of the quote',
+		options: [
+			{
+				displayName: 'Custom Fields',
+				name: 'customFields',
+				type: 'fixedCollection',
+				typeOptions: { multipleValues: true },
+				placeholder: 'Add Custom Field',
+				default: {},
+				description:
+					'Order custom fields declared in your OneBill account under Settings > Custom Fields. Fields you do not list keep their values.',
+				options: [
+					{
+						displayName: 'Field',
+						name: 'field',
+						values: [
+							{
+								displayName: 'Name',
+								name: 'name',
+								type: 'string',
+								required: true,
+								default: '',
+								placeholder: 'e.g. Project Code',
+								description: 'The label of the field, exactly as it appears in OneBill',
+							},
+							{
+								displayName: 'Value',
+								name: 'value',
+								type: 'string',
+								default: '',
+							},
+						],
+					},
+				],
+			},
+			{
+				displayName: 'Order Name',
+				name: 'orderName',
+				type: 'string',
+				default: '',
+				description: 'The new name of the quote',
+			},
+		],
 	},
 
 	// ----------------------------------

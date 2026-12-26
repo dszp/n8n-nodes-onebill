@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Order > Convert Quote to Order** turns a quote into an order that is pending billing. It does not
+  activate it.
+- **Order > Update Quote Fields** changes a quote's name or the order custom fields declared in your
+  OneBill account. Saving creates a new quote version.
+- Both read the quote back and fail if a line, the total or a field is not as asked. Both leave a quote
+  unchanged if it is not in the Quote Created state or has a line with a term, a discount or add-ons.
+
+### Fixed
+
+- **Order > Update Quote** gave the wrong advice. Each existing line you send must include its
+  `elementId`; OneBill adds a line sent without one as a new line.
+
 ## 0.5.1 (2026-12-17)
 
 ### Fixed

@@ -27,13 +27,15 @@
 - [x] Update — `PUT /rest/SubscriberService/v1/leads/{accountNumber}`
 - [x] Convert to Subscriber — `POST /rest/SubscriberService/v1/subscribers/{accountNumber}/leadToSubscriber`
 
-### Order (6 operations)
+### Order (8 operations)
 - [x] Create — `POST /rest/OrderService/v1/order`
 - [x] Get — `GET /rest/OrderService/v1/orders/{orderNumber}`
 - [x] Get Many — `GET /rest/OrderService/v1/orders`
 - [x] Validate — `POST /rest/OrderService/v1/order/validate`
 - [x] Activate — `PUT /rest/OrderService/v1/orders/{orderNumber}/activate`
 - [x] Update Quote — `PUT /rest/OrderService/v1/orders/{orderNumber}`
+- [x] Update Quote Fields — GET-then-PUT on `/rest/OrderService/v1/orders/{orderNumber}`
+- [x] Convert Quote to Order — GET-then-PUT on `/rest/OrderService/v1/orders/{orderNumber}`
 
 ### Invoice (3 operations)
 - [x] Get — `GET /rest/InvoiceService/v1/invoices/{invoiceNumber}`
