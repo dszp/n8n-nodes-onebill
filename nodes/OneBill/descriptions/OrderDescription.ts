@@ -74,7 +74,7 @@ export const orderOperations: INodeProperties[] = [
 export const orderFields: INodeProperties[] = [
 	{
 		displayName:
-			'Every existing line you send must include its elementId. OneBill adds a line sent without one as a new line. A body with no orderElement is refused. Get the order first to read the IDs.',
+			'Every existing line you send must include its elementId and its term fields. OneBill adds a line sent without an elementId as a new line, and resets a term you leave out. A body with no orderElement is refused. Get the order first to read the IDs.',
 		name: 'orderUpdateQuoteNotice',
 		type: 'notice',
 		default: '',
@@ -232,7 +232,7 @@ export const orderFields: INodeProperties[] = [
 	// ----------------------------------
 	{
 		displayName:
-			'Works on quotes in the Quote Created state whose lines have no terms, discounts or add-ons. Other quotes are left unchanged and the item fails.',
+			'Works on quotes in the Quote Created state with no order-level discount, no add-ons, and a term on every recurring line. Other quotes are left unchanged and the item fails.',
 		name: 'quoteWriteNotice',
 		type: 'notice',
 		default: '',

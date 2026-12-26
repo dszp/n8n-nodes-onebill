@@ -5,7 +5,7 @@ import type { IDataObject } from 'n8n-workflow';
  *
  * Every line must carry its `elementId`. OneBill then matches it to the existing line; without it, the line sent is ADDED as
  * a second one and the total doubles, still answering `OK`. A body with no lines is refused. Verified live 2026-12-26 on a
- * quote in state 1034 whose lines had no terms or discounts; anything else is refused here before it is sent.
+ * quote in state 1034, with terms and discounts. Cases not verified are refused here before anything is sent.
  *
  * Mirrors `quoteUpdate.ts` in `@dszp/onebill-lib`. This node takes no dependencies, so keep the two in step.
  */
@@ -35,6 +35,27 @@ const LINE_FIELDS = [
 	'elementId',
 ] as const;
 
+/** Sent for a line that has a term. Left out, OneBill answers OK and resets the term to the plan's default. */
+const TERM_FIELDS = [
+	'term',
+	'termMode',
+	'alignToCycle',
+	'termAction',
+	'followOnTermDetails',
+] as const;
+
+/** What must read back unchanged on every line. Discounts are never sent; OneBill keeps them. */
+const KEPT = [
+	'term',
+	'termMode',
+	'alignToCycle',
+	'termAction',
+	'overridenVariableDiscount',
+	'discountCycle',
+	'flexibleDiscountCycle',
+	'orderDiscountExpiry',
+] as const;
+
 const lines = (o: IDataObject): IDataObject[] =>
 	Array.isArray(o.orderElement) ? (o.orderElement as IDataObject[]) : [];
 const attributes = (o: IDataObject): IDataObject[] =>
@@ -43,6 +64,15 @@ const detail = (e: IDataObject): IDataObject => (e.chargeDetail ?? {}) as IDataO
 const stateOf = (o: IDataObject): number => Number(o.orderState);
 const nonZero = (v: unknown): boolean =>
 	v !== undefined && v !== null && v !== '' && Number(v) !== 0;
+
+const recurring = (e: IDataObject): boolean =>
+	((e.chargeLevelDetails ?? []) as IDataObject[]).some((c) => c.eventType !== 'ONE_TIME');
+/**
+ * What follows the term. OneBill has been seen to reset it on some lines whose term had been lost and was put back. Nothing
+ * renews on a one-time line, so only a recurring one is checked.
+ */
+const followOn = (e: IDataObject): unknown =>
+	recurring(e) ? ((e.followOnTermDetails ?? {}) as IDataObject).termType : undefined;
 
 /** Why this quote must not be written, or `undefined` when it may be. */
 export function quoteWriteProblem(order: IDataObject): string | undefined {
@@ -53,9 +83,7 @@ export function quoteWriteProblem(order: IDataObject): string | undefined {
 	for (const e of lines(order)) {
 		if (LINE_FIELDS.some((f) => e[f] === undefined || e[f] === null || e[f] === ''))
 			return 'a line is missing a field the update needs';
-		if (nonZero(e.term)) return 'a line has a term';
-		if (nonZero(detail(e).discountAmount) || nonZero(e.discountCycle) || e.flexibleDiscountCycle)
-			return 'a line has a discount';
+		if (recurring(e) && !nonZero(e.term)) return 'a recurring line has no term';
 		if (Array.isArray(e.addOnElements) && e.addOnElements.length > 0) return 'a line has add-ons';
 	}
 	return undefined;
@@ -78,6 +106,9 @@ export function quoteWriteBody(
 		orderElement: lines(order).map((e) => ({
 			quantity: String(Number(e.quantity)),
 			...Object.fromEntries(LINE_FIELDS.map((f) => [f, e[f]])),
+			...(nonZero(e.term)
+				? Object.fromEntries(TERM_FIELDS.filter((f) => e[f] !== undefined).map((f) => [f, e[f]]))
+				: {}),
 		})),
 		...(merged.size > 0
 			? { orderAttribute: [...merged].map(([parameter, value]) => ({ parameter, value })) }
@@ -100,13 +131,21 @@ export function quoteWriteDifferences(
 			.sort()
 			.join(',');
 	if (ids(before) !== ids(after))
-		out.push(`its lines changed: it had ${lines(before).length} and now has ${lines(after).length}`);
+		out.push(
+			`its lines changed: it had ${lines(before).length} and now has ${lines(after).length}`,
+		);
 	for (const e of lines(after)) {
 		if (e.orderElementState !== undefined && Number(e.orderElementState) !== state)
 			out.push(`line ${e.elementId} is in state ${e.orderElementState}`);
 		const was = lines(before).find((b) => b.elementId === e.elementId);
 		if (was && Number(was.quantity) !== Number(e.quantity))
 			out.push(`line ${e.elementId} changed quantity`);
+		if (
+			was &&
+			(KEPT.some((f) => String(was[f] ?? '') !== String(e[f] ?? '')) ||
+				followOn(was) !== followOn(e))
+		)
+			out.push(`line ${e.elementId} changed its term or discount`);
 		if (was && Number(detail(was).netAmount) !== Number(detail(e).netAmount) && was.chargeDetail)
 			out.push(`line ${e.elementId} changed price`);
 	}

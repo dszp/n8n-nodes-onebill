@@ -980,7 +980,7 @@ async function writeQuote(
 	if (problem) {
 		throw new NodeOperationError(this.getNode(), `Quote '${orderNumber}' was not changed: ${problem}`, {
 			itemIndex: i,
-			description: 'This operation accepts quotes in the Quote Created state whose lines have no terms, discounts or add-ons. Make this change in OneBill instead.',
+			description: 'This operation accepts quotes in the Quote Created state with no order-level discount, no add-ons, and a term on every recurring line. Make this change in OneBill instead.',
 		});
 	}
 
