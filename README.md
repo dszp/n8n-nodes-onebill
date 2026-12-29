@@ -58,7 +58,7 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 - Create, Get, Get Many, Update, Convert to Subscriber
 
 ### Order
-- Create, Get, Get Many, Validate, Activate, Update Quote, Get Quote Document
+- Create, Get, Get Many, Validate, Activate, Update Quote, Update Quote Fields, Convert Quote to Order, Discard, Get Quote Document
 
 ### Invoice
 - Get, Get Many, Modify
@@ -104,7 +104,7 @@ The OneBill API has approximately 135 endpoints across 13 services. This node cu
 |----------|---------|------------|
 | **Subscriber** | SubscriberService | Create, Get, Get Many, Update, Close, Suspend, Resume, Reopen, Get Balance, Get Payment Method Status, Get Subscriptions, Get Documents, Get Contacts, Add Contact, Update Contact, Remove Contact |
 | **Lead** | SubscriberService | Create, Get, Get Many, Update, Convert to Subscriber |
-| **Order** | OrderService | Create, Get, Get Many, Validate, Activate, Update Quote, Get Quote Document |
+| **Order** | OrderService | Create, Get, Get Many, Validate, Activate, Update Quote, Update Quote Fields, Convert Quote to Order, Discard, Get Quote Document |
 | **Invoice** | InvoiceService | Get, Get Many, Modify |
 | **Payment** | PaymentService | Create, Get Many, Get for Subscriber |
 | **Product** | ProductService | Create, Get, Get Many, Update, Delete |
