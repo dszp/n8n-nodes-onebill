@@ -12,6 +12,11 @@ sends the same request as that quote, and has not been run there itself.
 - **Order > Create** has **Custom Fields**, where you add each order custom field as a name and a value.
   **Order Attributes** still takes the same values as JSON.
 
+### Fixed
+
+- **A changed login in the credential takes effect on the next request.** n8n keeps the saved access token when
+  you edit a credential, so the node went on acting as the old user until that token expired.
+
 ### Changed
 
 - The **Order State** option named Active is now named Order. Saved workflows work as before.

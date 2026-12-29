@@ -46,7 +46,7 @@ npm pack             # Build the .tgz a release attaches; see docs/release-proce
 
 ### Authentication (OAuth2 password grant, in the credential)
 - `preAuthentication` in `OneBillApi.credentials.ts` sends `POST {baseUrl}/oauth/token` with query params `grant_type=password`, `client_id={tenantId}`, `client_secret`, `username`, `password={sha256hex}`, `scope`
-- n8n stores the token in the hidden `accessToken` field, and after a 401 logs in again and retries once. The node keeps no token cache.
+- n8n stores the token in the hidden `accessToken` field, and after a 401 logs in again and retries once. The node keeps no token cache. n8n also keeps that token when the credential is edited, so it is stored with a hash of the login that got it, and `authenticate` does not send it for any other login.
 - Only an `https://` Base URL is accepted
 
 ### Required Headers (every API request)
