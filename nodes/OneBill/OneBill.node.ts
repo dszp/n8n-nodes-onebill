@@ -49,6 +49,9 @@ import {
 	quoteWriteProblem,
 	type OrderAttribute,
 	type QuoteChanges,
+	DISCARDED,
+	discardProblem,
+	notInState,
 } from './QuoteUpdate';
 import { subscriberOperations, subscriberFields } from './descriptions/SubscriberDescription';
 import { orderOperations, orderFields } from './descriptions/OrderDescription';
@@ -980,7 +983,7 @@ async function writeQuote(
 	if (problem) {
 		throw new NodeOperationError(this.getNode(), `Quote '${orderNumber}' was not changed: ${problem}`, {
 			itemIndex: i,
-			description: 'This operation accepts quotes in the Quote Created state with no order-level discount, no add-ons, and a term on every recurring line. Make this change in OneBill instead.',
+			description: 'This operation accepts quotes in the Quote Created state with no order-level discount, no add-ons, and no line whose term is followed by another term. Make this change in OneBill instead.',
 		});
 	}
 
@@ -1001,6 +1004,39 @@ async function writeQuote(
 		});
 	}
 	return after;
+}
+
+/** Discard a quote or an order that is not active yet, then read it back. The address is not in OneBill's guide. */
+async function discardOrder(this: IExecuteFunctions, i: number): Promise<IDataObject> {
+	const orderNumber = this.getNodeParameter('orderNumber', i) as string;
+	const endpoint = `/rest/OrderService/v1/orders/${encodeURIComponent(orderNumber)}`;
+	const before = await oneBillApiRequest.call(this, 'GET', endpoint);
+	const problem = discardProblem(before);
+	if (problem) {
+		throw new NodeOperationError(this.getNode(), `Order '${orderNumber}' was not discarded: ${problem}`, {
+			itemIndex: i,
+			description: 'This operation accepts new quotes in the Quote Created state and new orders that are pending billing. Cancel an active order in OneBill instead.',
+		});
+	}
+
+	const state = Number(before.orderState);
+	const response = await oneBillApiRequest.call(this, 'PUT', `${endpoint}/deleteOrder`, {}, { orderState: String(state) }, true);
+	const after = await oneBillApiRequest.call(this, 'GET', endpoint);
+	if (response.status !== 'OK' && notInState(after, state).length === 0) {
+		assertNoApiError.call(this, response);
+		throw new NodeApiError(this.getNode(), response as unknown as JsonObject, {
+			message: `OneBill did not confirm that '${orderNumber}' was discarded`,
+			itemIndex: i,
+		});
+	}
+	const wrong = notInState(after, DISCARDED);
+	if (response.status !== 'OK' || wrong.length > 0) {
+		throw new NodeOperationError(this.getNode(), `Order '${orderNumber}' was not fully discarded`, {
+			itemIndex: i,
+			description: `${wrong.join('; ') || 'OneBill refused the request and still changed the order'}. Check the order in OneBill before you run this again.`,
+		});
+	}
+	return { deleted: true };
 }
 
 async function handleOrder(
@@ -1231,6 +1267,10 @@ async function handleOrder(
 
 	if (operation === 'convertQuote') {
 		return await writeQuote.call(this, i, PENDING_BILLING, {});
+	}
+
+	if (operation === 'discard') {
+		return await discardOrder.call(this, i);
 	}
 
 	if (operation === 'updateQuoteFields') {

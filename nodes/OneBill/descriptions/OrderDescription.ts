@@ -31,6 +31,12 @@ export const orderOperations: INodeProperties[] = [
 				action: 'Create an order',
 			},
 			{
+				name: 'Discard',
+				value: 'discard',
+				description: 'Permanently discard a quote, or an order that is pending billing',
+				action: 'Discard an order',
+			},
+			{
 				name: 'Get',
 				value: 'get',
 				description: 'Retrieve an order',
@@ -204,7 +210,7 @@ export const orderFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['order'],
-				operation: ['get', 'activate', 'convertQuote', 'updateQuote', 'updateQuoteFields', 'getQuoteDocument'],
+				operation: ['get', 'activate', 'convertQuote', 'discard', 'updateQuote', 'updateQuoteFields', 'getQuoteDocument'],
 			},
 		},
 	},
@@ -232,7 +238,7 @@ export const orderFields: INodeProperties[] = [
 	// ----------------------------------
 	{
 		displayName:
-			'Works on quotes in the Quote Created state with no order-level discount, no add-ons, and a term on every recurring line. Other quotes are left unchanged and the item fails.',
+			'Works on quotes in the Quote Created state with no order-level discount, no add-ons, and no line whose term is followed by another term. Other quotes are left unchanged and the item fails.',
 		name: 'quoteWriteNotice',
 		type: 'notice',
 		default: '',

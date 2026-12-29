@@ -36,6 +36,7 @@
 - [x] Update Quote — `PUT /rest/OrderService/v1/orders/{orderNumber}`
 - [x] Update Quote Fields — GET-then-PUT on `/rest/OrderService/v1/orders/{orderNumber}`
 - [x] Convert Quote to Order — GET-then-PUT on `/rest/OrderService/v1/orders/{orderNumber}`
+- [x] Discard — `PUT /rest/OrderService/v1/orders/{orderNumber}/deleteOrder?orderState=` (not in OneBill's guide)
 
 ### Invoice (3 operations)
 - [x] Get — `GET /rest/InvoiceService/v1/invoices/{invoiceNumber}`

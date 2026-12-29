@@ -4,8 +4,10 @@ import type { IDataObject } from 'n8n-workflow';
  * Updating a quote, and turning one into an order, are the same request: a PUT of the order with a target state.
  *
  * Every line must carry its `elementId`. OneBill then matches it to the existing line; without it, the line sent is ADDED as
- * a second one and the total doubles, still answering `OK`. A body with no lines is refused. Verified live 2026-12-26 on a
- * quote in state 1034, with terms and discounts. Cases not verified are refused here before anything is sent.
+ * a second one and the total doubles, still answering `OK`. A body with no lines is refused. What follows a term is READ as
+ * `followOnTermDetails` and WRITTEN as `followOnTerm`; under the first name OneBill ignores it. Verified live 2026-12 on
+ * quotes in state 1034 with terms, discounts, an open-ended line, an overridden price and provisioning details. Cases not
+ * verified are refused here before anything is sent.
  *
  * Mirrors `quoteUpdate.ts` in `@dszp/onebill-lib`. This node takes no dependencies, so keep the two in step.
  */
@@ -35,13 +37,13 @@ const LINE_FIELDS = [
 	'elementId',
 ] as const;
 
-/** Sent for a line that has a term. Left out, OneBill answers OK and resets the term to the plan's default. */
+/** Sent for every recurring line, and any other with a term. Left out, OneBill resets the term to the plan's default. */
 const TERM_FIELDS = [
 	'term',
 	'termMode',
 	'alignToCycle',
 	'termAction',
-	'followOnTermDetails',
+	'termForever',
 ] as const;
 
 /** What must read back unchanged on every line. Discounts are never sent; OneBill keeps them. */
@@ -50,6 +52,7 @@ const KEPT = [
 	'termMode',
 	'alignToCycle',
 	'termAction',
+	'termForever',
 	'overridenVariableDiscount',
 	'discountCycle',
 	'flexibleDiscountCycle',
@@ -67,12 +70,30 @@ const nonZero = (v: unknown): boolean =>
 
 const recurring = (e: IDataObject): boolean =>
 	((e.chargeLevelDetails ?? []) as IDataObject[]).some((c) => c.eventType !== 'ONE_TIME');
-/**
- * What follows the term. OneBill has been seen to reset it on some lines whose term had been lost and was put back. Nothing
- * renews on a one-time line, so only a recurring one is checked.
- */
+const followOnTerm = (e: IDataObject): IDataObject => (e.followOnTermDetails ?? {}) as IDataObject;
+/** What follows the term. Nothing renews on a one-time line, so only a recurring one is checked. */
 const followOn = (e: IDataObject): unknown =>
-	recurring(e) ? ((e.followOnTermDetails ?? {}) as IDataObject).termType : undefined;
+	recurring(e) ? followOnTerm(e).termType : undefined;
+
+/** A line's term fields as OneBill reads them, or nothing for a one-time line without a term. */
+const termOf = (e: IDataObject): IDataObject => {
+	if (!recurring(e) && !nonZero(e.term)) return {};
+	const out: IDataObject = Object.fromEntries(
+		TERM_FIELDS.filter((f) => e[f] !== undefined).map((f) => [f, e[f]]),
+	);
+	if (nonZero(e.term) && e.followOnTermDetails) out.followOnTerm = e.followOnTermDetails;
+	return out;
+};
+
+/** A line's provisioning details in one comparable string. OneBill does not promise their order. */
+const details = (e: IDataObject): string =>
+	JSON.stringify(
+		((e.orderElementAttribute ?? []) as IDataObject[])
+			.map((a) =>
+				[String(a.featureName), String(a.aggregator ?? ''), String(a.value ?? '')].join('\n'),
+			)
+			.sort(),
+	);
 
 /** Why this quote must not be written, or `undefined` when it may be. */
 export function quoteWriteProblem(order: IDataObject): string | undefined {
@@ -83,7 +104,7 @@ export function quoteWriteProblem(order: IDataObject): string | undefined {
 	for (const e of lines(order)) {
 		if (LINE_FIELDS.some((f) => e[f] === undefined || e[f] === null || e[f] === ''))
 			return 'a line is missing a field the update needs';
-		if (recurring(e) && !nonZero(e.term)) return 'a recurring line has no term';
+		if (nonZero(followOnTerm(e).term)) return 'a line is followed by another term';
 		if (Array.isArray(e.addOnElements) && e.addOnElements.length > 0) return 'a line has add-ons';
 	}
 	return undefined;
@@ -106,9 +127,7 @@ export function quoteWriteBody(
 		orderElement: lines(order).map((e) => ({
 			quantity: String(Number(e.quantity)),
 			...Object.fromEntries(LINE_FIELDS.map((f) => [f, e[f]])),
-			...(nonZero(e.term)
-				? Object.fromEntries(TERM_FIELDS.filter((f) => e[f] !== undefined).map((f) => [f, e[f]]))
-				: {}),
+			...termOf(e),
 		})),
 		...(merged.size > 0
 			? { orderAttribute: [...merged].map(([parameter, value]) => ({ parameter, value })) }
@@ -146,6 +165,8 @@ export function quoteWriteDifferences(
 				followOn(was) !== followOn(e))
 		)
 			out.push(`line ${e.elementId} changed its term or discount`);
+		if (was && details(was) !== details(e))
+			out.push(`line ${e.elementId} changed its provisioning details`);
 		if (was && Number(detail(was).netAmount) !== Number(detail(e).netAmount) && was.chargeDetail)
 			out.push(`line ${e.elementId} changed price`);
 	}
@@ -164,4 +185,35 @@ export function quoteWriteDifferences(
 			);
 	}
 	return out;
+}
+
+/** Quote Deleted, which a discarded order also becomes. */
+export const DISCARDED = 1009;
+
+/**
+ * Why this quote or order must not be discarded, or `undefined` when it may be. Verified live 2026-12-28 from Quote Created
+ * and Pending Billing. A cancellation can sit in Pending Billing too, and discarding one would undo it.
+ */
+export function discardProblem(order: IDataObject): string | undefined {
+	const state = stateOf(order);
+	if (state !== QUOTE_CREATED && state !== PENDING_BILLING)
+		return `it is ${String(order.orderStatus ?? 'in an unknown state')}, not Quote Created or Pending Billing`;
+	if (lines(order).length === 0) return 'it has no lines';
+	if (lines(order).some((e) => e.actionType !== 'New'))
+		return 'it changes or cancels something the customer already has';
+	if (lines(order).some((e) => Number(e.orderElementState) !== state))
+		return 'its lines are not all in the same state as the order';
+	return undefined;
+}
+
+/** What is not in `state` after a discard. Empty means the order and every line are. */
+export function notInState(order: IDataObject, state: number): string[] {
+	return [
+		...(stateOf(order) === state
+			? []
+			: [`the order is in state ${stateOf(order)}, not ${state}`]),
+		...lines(order)
+			.filter((e) => Number(e.orderElementState) !== state)
+			.map((e) => `line ${e.elementId} is in state ${e.orderElementState}`),
+	];
 }

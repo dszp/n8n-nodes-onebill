@@ -8,15 +8,18 @@
   activate it.
 - **Order > Update Quote Fields** changes a quote's name or the order custom fields declared in your
   OneBill account. Saving creates a new quote version.
-- Both read the quote back and fail if a line, term, discount, total or field is not as asked. Both leave
-  a quote unchanged if it is not in the Quote Created state, has an order-level discount or add-ons, or
-  has a recurring line with no term.
+- **Order > Discard** permanently discards a quote, or an order that is pending billing. It refuses an
+  active order and an order that changes or cancels something.
+- Convert Quote to Order and Update Quote Fields read the quote back and fail if a line, term, discount, provisioning detail, total or field is not
+  as asked. Both leave a quote unchanged if it is not in the Quote Created state, has an order-level discount or add-ons, or
+  has a line whose term is followed by another term.
 
 ### Fixed
 
 - **Order > Update Quote** gave the wrong advice. Each existing line you send must include its
   `elementId` and its term fields. OneBill adds a line sent without an `elementId` as a new line, and
-  resets a term you leave out.
+  resets a term you leave out. Send the follow-on term as `followOnTerm`: OneBill returns it as
+  `followOnTermDetails` but ignores that name in a request.
 
 ## 0.5.1 (2026-12-17)
 
