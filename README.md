@@ -65,8 +65,8 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 > **Changing, converting and discarding a quote.** **Update Quote Fields** and **Convert Quote to
 > Order** read the quote, send every line back, then read it again and fail if anything else changed.
-> They accept only a quote in Quote Created with no order-level discount, no add-ons, and no line whose
-> term is followed by another term. Update Quote Fields creates a new quote version. Convert leaves the
+> They accept only a quote in Quote Created with no order-level discount, no add-ons, no custom field
+> with several values or a group, and no line whose term is followed by another term. Update Quote Fields creates a new quote version. Convert leaves the
 > order pending billing; activating it is a separate step. **Discard** is permanent, and accepts only new
 > quotes in Quote Created and new orders in Pending Billing. **Update Quote** sends the JSON you write
 > with none of these checks: each existing line needs its `elementId` and its term fields, or OneBill
@@ -75,7 +75,8 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 > **Creating a quote.** Run **Create Quote**. **Create** places an order, unless you set its **Order State** field
 > to Quote. **Custom Fields** sets your order custom fields. Its list shows the fields
 > found on your most recent quotes and orders, because OneBill does not list them. For any other field,
-> choose **By Name**. Each line looks like this:
+> choose **By Name**. For fields with several values or groups, use **Order Attributes (JSON)**. Each
+> line looks like this:
 >
 > ```json
 > {

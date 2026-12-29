@@ -1009,7 +1009,7 @@ async function writeQuote(
 	if (problem) {
 		throw new NodeOperationError(this.getNode(), `Quote '${orderNumber}' was not changed: ${problem}`, {
 			itemIndex: i,
-			description: 'This operation accepts quotes in the Quote Created state with no order-level discount, no add-ons, and no line whose term is followed by another term. Make this change in OneBill instead.',
+			description: 'This operation accepts quotes in the Quote Created state with no order-level discount, no add-ons, no custom field with several values or a group, and no line whose term is followed by another term. Make this change in OneBill instead.',
 		});
 	}
 
@@ -1128,7 +1128,7 @@ async function handleOrder(
 			if (!list) {
 				throw new NodeOperationError(this.getNode(), "'Order Attributes' must be a JSON object of names and values", {
 					itemIndex: i,
-					description: 'For example {"Project Code": "P-100"}. An array of objects with "parameter" and "value" works too.',
+					description: 'For example {"Project Code": "P-100"}. For several values or groups, use an array of objects with "parameter" and "value".',
 				});
 			}
 			const named = new Set(attributes.map((a) => a.parameter));

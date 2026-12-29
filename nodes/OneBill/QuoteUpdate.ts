@@ -95,12 +95,22 @@ const details = (e: IDataObject): string =>
 			.sort(),
 	);
 
+/** Whether every custom field is one name with one plain value, which is all that this write sends back. */
+function simpleAttributes(o: IDataObject): boolean {
+	const all = attributes(o);
+	return (
+		new Set(all.map((a) => String(a.parameter))).size === all.length &&
+		all.every((a) => Object.values(a).every((v) => typeof v !== 'object' || v === null))
+	);
+}
+
 /** Why this quote must not be written, or `undefined` when it may be. */
 export function quoteWriteProblem(order: IDataObject): string | undefined {
 	if (stateOf(order) !== QUOTE_CREATED)
 		return `it is ${String(order.orderStatus ?? 'in an unknown state')}, not Quote Created`;
 	if (lines(order).length === 0) return 'it has no lines';
 	if (order.orderLevelDiscount === true) return 'it has an order-level discount';
+	if (!simpleAttributes(order)) return 'a custom field has several values or is a group';
 	for (const e of lines(order)) {
 		if (LINE_FIELDS.some((f) => e[f] === undefined || e[f] === null || e[f] === ''))
 			return 'a line is missing a field the update needs';
