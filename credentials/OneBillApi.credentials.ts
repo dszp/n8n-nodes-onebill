@@ -1,11 +1,11 @@
 import { createHash } from 'crypto';
 import type {
-	IAuthenticateGeneric,
 	ICredentialDataDecryptedObject,
 	ICredentialTestRequest,
 	ICredentialType,
 	IDataObject,
 	IHttpRequestHelper,
+	IHttpRequestOptions,
 	INodeProperties,
 	Icon,
 } from 'n8n-workflow';
@@ -17,6 +17,15 @@ export function oneBillBaseUrl(raw: unknown): string {
 		throw new Error(`The OneBill Base URL must start with https:// (got '${baseUrl}'). Update the OneBill API credential.`);
 	}
 	return baseUrl;
+}
+
+/**
+ * Marks a token with the login that got it. n8n keeps the hidden token when someone edits the credential, and replaces it
+ * only after a 401, so without this a changed username would go on acting as the old one until the token expired.
+ */
+function loginMark(credentials: ICredentialDataDecryptedObject): string {
+	const login = [credentials.baseUrl, credentials.tenantId, credentials.clientSecret, credentials.username, credentials.password];
+	return createHash('sha256').update(JSON.stringify(login.map((v) => String(v ?? '')))).digest('hex');
 }
 
 export class OneBillApi implements ICredentialType {
@@ -107,18 +116,26 @@ export class OneBillApi implements ICredentialType {
 		if (typeof response.access_token !== 'string' || response.access_token === '') {
 			throw new Error('OneBill returned no access token. Check the Tenant ID, Client Secret, Username and Password.');
 		}
-		return { accessToken: response.access_token };
+		return { accessToken: `${loginMark(credentials)}:${response.access_token}` };
 	}
 
-	authenticate: IAuthenticateGeneric = {
-		type: 'generic',
-		properties: {
+	/** A token that a different login got is not sent. OneBill then answers 401, and n8n logs in with the current one. */
+	async authenticate(
+		credentials: ICredentialDataDecryptedObject,
+		requestOptions: IHttpRequestOptions,
+	): Promise<IHttpRequestOptions> {
+		const mark = `${loginMark(credentials)}:`;
+		const stored = String(credentials.accessToken ?? '');
+		const token = stored.startsWith(mark) ? stored.slice(mark.length) : 'login-changed';
+		return {
+			...requestOptions,
 			headers: {
-				Authorization: '=Bearer {{$credentials.accessToken}}',
-				'X-OB-Tenant-Identifier': '={{$credentials.tenantId}}',
+				...requestOptions.headers,
+				Authorization: `Bearer ${token}`,
+				'X-OB-Tenant-Identifier': String(credentials.tenantId ?? ''),
 			},
-		},
-	};
+		};
+	}
 
 	/** One subscriber, which any working login can read. */
 	test: ICredentialTestRequest = {

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.2 (2026-12-28)
+
+**Order > Create** made an order and a quote on a live tenant from inside n8n, using 0.6.1. **Create Quote**
+sends the same request as that quote, and has not been run there itself.
+
+### Added
+
+- **Order > Create Quote** always creates a quote. **Create** places an order unless you set **Order State** to
+  Quote, which is easy to miss.
+- **Order > Create** has **Custom Fields**, where you add each order custom field as a name and a value.
+  **Order Attributes** still takes the same values as JSON.
+- **Custom Fields** on Create, Create Quote and Update Quote Fields has a list of field names, taken from your 15
+  most recent quotes and 10 most recent orders. For any other field, choose **By Name** and type it.
+
+### Fixed
+
+- **A changed login in the credential takes effect on the next request.** n8n keeps the saved access token when
+  you edit a credential, so the node went on acting as the old user until that token expired.
+
+### Changed
+
+- The **Order State** option named Active is now named Order. Saved workflows work as before.
+
 ## 0.6.1 (2026-12-28)
 
 The Create and Activate requests match ones that worked on a live tenant. The operations themselves have
