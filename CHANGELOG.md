@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Order > Create** has **Custom Fields**, where you add each order custom field as a name and a value.
+  **Order Attributes** still takes the same values as JSON.
+
 ## 0.6.1 (2026-12-28)
 
 The Create and Activate requests match ones that worked on a live tenant. The operations themselves have

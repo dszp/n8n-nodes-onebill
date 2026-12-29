@@ -164,6 +164,38 @@ export const orderFields: INodeProperties[] = [
 				description: 'A coupon code to apply to the order',
 			},
 			{
+				displayName: 'Custom Fields',
+				name: 'customFields',
+				type: 'fixedCollection',
+				typeOptions: { multipleValues: true },
+				placeholder: 'Add Custom Field',
+				default: {},
+				description: 'Order custom fields declared in your OneBill account under Settings > Custom Fields',
+				options: [
+					{
+						displayName: 'Field',
+						name: 'field',
+						values: [
+							{
+								displayName: 'Name',
+								name: 'name',
+								type: 'string',
+								required: true,
+								default: '',
+								placeholder: 'e.g. Project Code',
+								description: 'The label of the field, exactly as it appears in OneBill',
+							},
+							{
+								displayName: 'Value',
+								name: 'value',
+								type: 'string',
+								default: '',
+							},
+						],
+					},
+				],
+			},
+			{
 				displayName: 'Expiry Date',
 				name: 'expiryDate',
 				type: 'string',
@@ -194,7 +226,7 @@ export const orderFields: INodeProperties[] = [
 				default: '{}',
 				placeholder: 'e.g. {"Project Code": "P-100"}',
 				description:
-					'Values for the order custom fields declared in your OneBill account, as a JSON object of names and values. A JSON array of objects with "parameter" and "value" works too.',
+					'The same values as Custom Fields, as a JSON object of names and values. A JSON array of objects with "parameter" and "value" works too. If a name is in both, Custom Fields is used.',
 			},
 			{
 				displayName: 'Order Name',

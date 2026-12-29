@@ -41,14 +41,13 @@ import {
 	oneBillApiRequestAllItems,
 } from './GenericFunctions';
 
-import { activationLines, hasOffset, ORDER_STATE_NUMBERS, orderAttributeList } from './OrderRequests';
+import { activationLines, customFieldRows, hasOffset, ORDER_STATE_NUMBERS, orderAttributeList } from './OrderRequests';
 import {
 	PENDING_BILLING,
 	QUOTE_CREATED,
 	quoteWriteBody,
 	quoteWriteDifferences,
 	quoteWriteProblem,
-	type OrderAttribute,
 	type QuoteChanges,
 	DISCARDED,
 	discardProblem,
@@ -1086,8 +1085,9 @@ async function handleOrder(
 			orderElement: parseJsonField(this.getNode(), this.getNodeParameter('orderElements', i) as string, 'Order Elements'),
 		};
 		const additionalFields = this.getNodeParameter('additionalFields', i) as IDataObject;
-		const { orderAttributes, orderState, expiryDate, note, ...rest } = additionalFields;
+		const { orderAttributes, customFields, orderState, expiryDate, note, ...rest } = additionalFields;
 		Object.assign(body, rest);
+		let attributes = customFieldRows(customFields);
 		if (orderAttributes) {
 			const list = orderAttributeList(parseJsonField(this.getNode(), orderAttributes as string, 'Order Attributes'));
 			if (!list) {
@@ -1096,8 +1096,10 @@ async function handleOrder(
 					description: 'For example {"Project Code": "P-100"}. An array of objects with "parameter" and "value" works too.',
 				});
 			}
-			if (list.length > 0) body.orderAttribute = list;
+			const named = new Set(attributes.map((a) => a.parameter));
+			attributes = [...list.filter((a) => !named.has(a.parameter)), ...attributes];
 		}
+		if (attributes.length > 0) body.orderAttribute = attributes;
 		if (orderState) body.orderState = ORDER_STATE_NUMBERS[orderState as string] ?? orderState;
 		if (note) body.note = note;
 		if (expiryDate) body.expiryDate = dateWithOffset.call(this, i, expiryDate as string, 'Expiry Date');
@@ -1306,12 +1308,12 @@ async function handleOrder(
 
 	if (operation === 'updateQuoteFields') {
 		const fields = this.getNodeParameter('quoteFields', i, {}) as IDataObject;
-		const rows = ((fields.customFields as IDataObject | undefined)?.field ?? []) as IDataObject[];
+		const orderAttribute = customFieldRows(fields.customFields);
 		const changes: QuoteChanges = {
 			...(fields.orderName ? { orderName: fields.orderName as string } : {}),
-			orderAttribute: rows.map((row): OrderAttribute => ({ parameter: String(row.name), value: String(row.value ?? '') })),
+			orderAttribute,
 		};
-		if (!changes.orderName && rows.length === 0) {
+		if (!changes.orderName && orderAttribute.length === 0) {
 			throw new NodeOperationError(this.getNode(), "Add an 'Order Name' or 'Custom Fields' to change", { itemIndex: i });
 		}
 		return await writeQuote.call(this, i, QUOTE_CREATED, changes);

@@ -72,8 +72,8 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 > with none of these checks: each existing line needs its `elementId` and its term fields, or OneBill
 > adds a second copy of the line or resets its term, and still answers `OK`.
 
-> **Creating a quote.** Run **Create** with the additional field **Order State** set to Quote. Each line
-> looks like this:
+> **Creating a quote.** Run **Create** with the additional field **Order State** set to Quote. The field starts on
+> Active, which places an order. **Custom Fields** sets your order custom fields. Each line looks like this:
 >
 > ```json
 > {
