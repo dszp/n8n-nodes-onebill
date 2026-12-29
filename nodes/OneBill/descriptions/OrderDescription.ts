@@ -27,8 +27,14 @@ export const orderOperations: INodeProperties[] = [
 			{
 				name: 'Create',
 				value: 'create',
-				description: 'Create a new order or quote',
+				description: 'Place an order that is pending billing',
 				action: 'Create an order',
+			},
+			{
+				name: 'Create Quote',
+				value: 'createQuote',
+				description: 'Create a quote, without placing an order',
+				action: 'Create a quote',
 			},
 			{
 				name: 'Discard',
@@ -77,6 +83,59 @@ export const orderOperations: INodeProperties[] = [
 	},
 ];
 
+// Shared by Create and Create Quote.
+const customFieldsOption: INodeProperties = {
+	displayName: 'Custom Fields',
+	name: 'customFields',
+	type: 'fixedCollection',
+	typeOptions: { multipleValues: true },
+	placeholder: 'Add Custom Field',
+	default: {},
+	description: 'Order custom fields declared in your OneBill account under Settings > Custom Fields',
+	options: [
+		{
+			displayName: 'Field',
+			name: 'field',
+			values: [
+				{
+					displayName: 'Name',
+					name: 'name',
+					type: 'string',
+					required: true,
+					default: '',
+					placeholder: 'e.g. Project Code',
+					description: 'The label of the field, exactly as it appears in OneBill',
+				},
+				{
+					displayName: 'Value',
+					name: 'value',
+					type: 'string',
+					default: '',
+				},
+			],
+		},
+	],
+};
+
+const expiryDateOption: INodeProperties = {
+	displayName: 'Expiry Date',
+	name: 'expiryDate',
+	type: 'string',
+	default: '',
+	placeholder: 'e.g. 2027-01-31T00:00:00-08:00',
+	description:
+		'When a quote stops being valid. Include the UTC offset that OneBill shows on its own dates. Defaults to the period set in OneBill.',
+};
+
+const noteOption: INodeProperties = {
+	displayName: 'Note',
+	name: 'note',
+	type: 'string',
+	typeOptions: { rows: 3 },
+	default: '',
+	description: 'A note printed on the quote. Line breaks are kept.',
+};
+
 export const orderFields: INodeProperties[] = [
 	{
 		displayName:
@@ -103,10 +162,10 @@ export const orderFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['order'],
-				operation: ['create', 'validate'],
+				operation: ['create', 'createQuote', 'validate'],
 			},
 		},
-		description: 'The subscriber account number to place the order for',
+		description: 'The subscriber account number the order or quote is for',
 	},
 	{
 		displayName: 'Order Elements (JSON)',
@@ -117,7 +176,7 @@ export const orderFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['order'],
-				operation: ['create', 'validate'],
+				operation: ['create', 'createQuote', 'validate'],
 			},
 		},
 		description:
@@ -163,47 +222,8 @@ export const orderFields: INodeProperties[] = [
 				default: '',
 				description: 'A coupon code to apply to the order',
 			},
-			{
-				displayName: 'Custom Fields',
-				name: 'customFields',
-				type: 'fixedCollection',
-				typeOptions: { multipleValues: true },
-				placeholder: 'Add Custom Field',
-				default: {},
-				description: 'Order custom fields declared in your OneBill account under Settings > Custom Fields',
-				options: [
-					{
-						displayName: 'Field',
-						name: 'field',
-						values: [
-							{
-								displayName: 'Name',
-								name: 'name',
-								type: 'string',
-								required: true,
-								default: '',
-								placeholder: 'e.g. Project Code',
-								description: 'The label of the field, exactly as it appears in OneBill',
-							},
-							{
-								displayName: 'Value',
-								name: 'value',
-								type: 'string',
-								default: '',
-							},
-						],
-					},
-				],
-			},
-			{
-				displayName: 'Expiry Date',
-				name: 'expiryDate',
-				type: 'string',
-				default: '',
-				placeholder: 'e.g. 2027-01-31T00:00:00-08:00',
-				description:
-					'When a quote stops being valid. Include the UTC offset that OneBill shows on its own dates. Defaults to the period set in OneBill.',
-			},
+			customFieldsOption,
+			expiryDateOption,
 			{
 				displayName: 'Generate Invoice Immediately',
 				name: 'generateInvoiceImmediately',
@@ -211,14 +231,7 @@ export const orderFields: INodeProperties[] = [
 				default: false,
 				description: 'Whether to generate an invoice immediately after the order is placed',
 			},
-			{
-				displayName: 'Note',
-				name: 'note',
-				type: 'string',
-				typeOptions: { rows: 3 },
-				default: '',
-				description: 'A note printed on the quote. Line breaks are kept.',
-			},
+			noteOption,
 			{
 				displayName: 'Order Attributes (JSON)',
 				name: 'orderAttributes',
@@ -240,12 +253,54 @@ export const orderFields: INodeProperties[] = [
 				name: 'orderState',
 				type: 'options',
 				options: [
-					{ name: 'Active', value: 'ACTIVE' },
+					{ name: 'Order', value: 'ACTIVE' },
 					{ name: 'Quote', value: 'QUOTE' },
 				],
 				default: 'ACTIVE',
 				description:
-					'Active places an order that is pending billing. Quote creates a quote. If you do not add this field, OneBill decides.',
+					'Order places an order that is pending billing, which is also what happens without this field. Quote creates a quote, as the Create Quote operation does.',
+			},
+		],
+	},
+
+	// ----------------------------------
+	//         order: createQuote
+	// ----------------------------------
+	{
+		displayName:
+			"Turn off OneBill's DocuSign integration before you use this. With it on, the quote gets a DocuSign envelope.",
+		name: 'createQuoteNotice',
+		type: 'notice',
+		default: '',
+		displayOptions: {
+			show: {
+				resource: ['order'],
+				operation: ['createQuote'],
+			},
+		},
+	},
+	{
+		displayName: 'Additional Fields',
+		name: 'additionalFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['order'],
+				operation: ['createQuote'],
+			},
+		},
+		options: [
+			customFieldsOption,
+			expiryDateOption,
+			noteOption,
+			{
+				displayName: 'Order Name',
+				name: 'orderName',
+				type: 'string',
+				default: '',
+				description: 'The name of the quote. Defaults to its number.',
 			},
 		],
 	},

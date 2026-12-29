@@ -72,8 +72,8 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 > with none of these checks: each existing line needs its `elementId` and its term fields, or OneBill
 > adds a second copy of the line or resets its term, and still answers `OK`.
 
-> **Creating a quote.** Run **Create** with the additional field **Order State** set to Quote. The field starts on
-> Active, which places an order. **Custom Fields** sets your order custom fields. Each line looks like this:
+> **Creating a quote.** Run **Create Quote**. **Create** places an order, unless you set its **Order State** field
+> to Quote. **Custom Fields** sets your order custom fields. Each line looks like this:
 >
 > ```json
 > {
@@ -106,7 +106,7 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 - Create, Get, Get Many, Update, Convert to Subscriber
 
 ### Order
-- Create, Get, Get Many, Validate, Activate, Update Quote, Update Quote Fields, Convert Quote to Order, Discard, Get Quote Document
+- Create, Create Quote, Get, Get Many, Validate, Activate, Update Quote, Update Quote Fields, Convert Quote to Order, Discard, Get Quote Document
 
 ### Invoice
 - Get, Get Many, Modify
@@ -144,7 +144,7 @@ To use this node, you need the following credentials from your OneBill account:
 
 ## API Coverage
 
-This node has 60 operations across 10 resources, for the most common billing and subscription management tasks. They call 7 of the 13 services in OneBill's API. Two of the calls, Get Quote Document and Discard, work but are not in OneBill's developer guide.
+This node has 61 operations across 10 resources, for the most common billing and subscription management tasks. They call 7 of the 13 services in OneBill's API. Two of the calls, Get Quote Document and Discard, work but are not in OneBill's developer guide.
 
 ### Implemented Endpoints
 
@@ -152,7 +152,7 @@ This node has 60 operations across 10 resources, for the most common billing and
 |----------|---------|------------|
 | **Subscriber** | SubscriberService | Create, Get, Get Many, Update, Close, Suspend, Resume, Reopen, Get Balance, Get Payment Method Status, Get Subscriptions, Get Documents, Get Contacts, Add Contact, Update Contact, Remove Contact |
 | **Lead** | SubscriberService | Create, Get, Get Many, Update, Convert to Subscriber |
-| **Order** | OrderService | Create, Get, Get Many, Validate, Activate, Update Quote, Update Quote Fields, Convert Quote to Order, Discard, Get Quote Document |
+| **Order** | OrderService | Create, Create Quote, Get, Get Many, Validate, Activate, Update Quote, Update Quote Fields, Convert Quote to Order, Discard, Get Quote Document |
 | **Invoice** | InvoiceService | Get, Get Many, Modify |
 | **Payment** | PaymentService | Create, Get Many, Get for Subscriber |
 | **Product** | ProductService | Create, Get, Get Many, Update, Delete |

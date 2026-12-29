@@ -2,7 +2,7 @@
 
 ## Currently Implemented (v0.6.1)
 
-60 operations across 10 resources covering core billing, partner, and product workflows.
+61 operations across 10 resources covering core billing, partner, and product workflows.
 
 ### Subscriber (16 operations)
 - [x] Create — `POST /rest/SubscriberService/v1/subscriber`
@@ -29,8 +29,9 @@
 - [x] Update — `PUT /rest/SubscriberService/v1/leads/{accountNumber}`
 - [x] Convert to Subscriber — `POST /rest/SubscriberService/v1/subscribers/{accountNumber}/leadToSubscriber`
 
-### Order (10 operations)
+### Order (11 operations)
 - [x] Create — `POST /rest/OrderService/v1/order`
+- [x] Create Quote — the same request with state 1034
 - [x] Get — `GET /rest/OrderService/v1/orders/{orderNumber}`
 - [x] Get Many — `GET /rest/OrderService/v1/orders`
 - [x] Validate — `POST /rest/OrderService/v1/order/validate`
@@ -90,7 +91,7 @@
 
 ### Check These First
 
-- [ ] Run Create (with Order State set to Quote), Activate, Convert Quote to Order, Update Quote Fields and Discard inside n8n. Their requests are checked against a live tenant; the operations are not.
+- [ ] Run Create Quote, Activate, Convert Quote to Order, Update Quote Fields and Discard inside n8n. Their requests are checked against a live tenant; the operations are not.
 - [ ] Activate has only been tried on new lines. A cancellation that is pending billing is sent with its own `actionType`, which is untested.
 - [ ] Validate drops discount fields, so its price is the price before discounts. OneBill's endpoint accepts `overridenVariableDiscount`, `discountCycle` and `flexibleDiscountCycle`.
 

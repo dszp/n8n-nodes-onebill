@@ -1079,7 +1079,7 @@ async function handleOrder(
 		return { ok: true, ...response };
 	}
 
-	if (operation === 'create') {
+	if (operation === 'create' || operation === 'createQuote') {
 		const body: IDataObject = {
 			accountNumber: this.getNodeParameter('accountNumber', i) as string,
 			orderElement: parseJsonField(this.getNode(), this.getNodeParameter('orderElements', i) as string, 'Order Elements'),
@@ -1100,7 +1100,8 @@ async function handleOrder(
 			attributes = [...list.filter((a) => !named.has(a.parameter)), ...attributes];
 		}
 		if (attributes.length > 0) body.orderAttribute = attributes;
-		if (orderState) body.orderState = ORDER_STATE_NUMBERS[orderState as string] ?? orderState;
+		const state = operation === 'createQuote' ? 'QUOTE' : (orderState as string | undefined);
+		if (state) body.orderState = ORDER_STATE_NUMBERS[state] ?? state;
 		if (note) body.note = note;
 		if (expiryDate) body.expiryDate = dateWithOffset.call(this, i, expiryDate as string, 'Expiry Date');
 		return await oneBillApiRequest.call(this, 'POST', '/rest/OrderService/v1/order', body);
