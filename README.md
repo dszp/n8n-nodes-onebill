@@ -59,9 +59,9 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 > that are active, started and not ended.
 
 
-> ⚠️ **Creating a quote can email the customer at once.** On a live tenant connected to DocuSign, a quote
-> made with Create was sent through DocuSign, and discarding it sent a cancellation. No setting that
-> prevents it is known. Try it on a test account first.
+> ⚠️ **Creating a quote can put it in DocuSign.** On a live tenant that had been connected to DocuSign, a
+> quote created through the API got a DocuSign envelope, and DocuSign emailed a "Voided" notice when it
+> was discarded. No setting that prevents it is known. Try it on a test account first.
 
 > **Changing, converting and discarding a quote.** **Update Quote Fields** and **Convert Quote to
 > Order** read the quote, send every line back, then read it again and fail if anything else changed.
