@@ -1,6 +1,6 @@
 # TODO - OneBill n8n Node API Coverage
 
-## Currently Implemented (v0.6.0)
+## Currently Implemented (v0.6.1)
 
 60 operations across 10 resources covering core billing, partner, and product workflows.
 
@@ -90,11 +90,9 @@
 
 ### Check These First
 
-Existing Order operations whose requests do not match what OneBill's guide shows:
-- [ ] **Create > Order State** sends `ACTIVE` or `QUOTE`. The guide's examples send numbers: `1005` places an order, and `1034` is Quote Created.
-- [ ] **Create > Order Attributes** sends an object named `orderAttributes`. OneBill reads a list named `orderAttribute`, each item `{parameter, value}`.
-- [ ] **Activate** sends no body. The guide, and OneBill's own Start Billing button, send each line's `elementId`, `fulfilledDate` and `actionType`, which is also how an activation date is chosen.
-- [ ] Run Convert Quote to Order, Update Quote Fields and Discard inside n8n. Their requests are checked against a live tenant; the operations are not.
+- [ ] Run Create (with Order State set to Quote), Activate, Convert Quote to Order, Update Quote Fields and Discard inside n8n. Their requests are checked against a live tenant; the operations are not.
+- [ ] Activate has only been tried on new lines. A cancellation that is pending billing is sent with its own `actionType`, which is untested.
+- [ ] Validate drops discount fields, so its price is the price before discounts. OneBill's endpoint accepts `overridenVariableDiscount`, `discountCycle` and `flexibleDiscountCycle`.
 
 ### Existing Resource Gaps
 

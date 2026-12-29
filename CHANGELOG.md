@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.1 (2026-12-28)
+
+The Create and Activate requests match ones that worked on a live tenant. The operations themselves have
+not been run inside n8n yet.
+
+### Fixed
+
+- **Order > Create** can create a quote. **Order State** sent `ACTIVE` or `QUOTE`, and now sends OneBill's
+  numbers: `1005` places an order that is pending billing, and `1034` creates a quote.
+- **Order > Create** sends **Order Attributes** in the form OneBill reads. They were sent under a name it
+  does not use. Enter a JSON object of names and values, such as `{"Project Code": "P-100"}`.
+- **Order > Activate** names each line that is pending billing, with its date. It sent an empty request
+  before. It now fails when no line is pending billing.
+
+### Added
+
+- **Order > Activate** has an **Activation Date**. Leave it empty to use the date on each line.
+- **Order > Create** has **Note** and **Expiry Date** fields for quotes.
+
+### Documentation
+
+- The README shows how to create a quote, lists the numbers for each quote state, explains what the quote
+  operations refuse, and gives the correct number of operations.
+- `CLAUDE.md` and `TODO.md` describe the current version.
+
 ## 0.6.0 (2026-12-28)
 
 The requests behind the three new operations were checked against a live tenant. The operations themselves

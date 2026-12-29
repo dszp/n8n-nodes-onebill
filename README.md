@@ -68,6 +68,31 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 > with none of these checks: each existing line needs its `elementId` and its term fields, or OneBill
 > adds a second copy of the line or resets its term, and still answers `OK`.
 
+> **Creating a quote.** Run **Create** with the additional field **Order State** set to Quote. Each line
+> looks like this:
+>
+> ```json
+> {
+>   "type": "2",
+>   "referenceId": "10001",
+>   "actionType": "New",
+>   "quantity": "1",
+>   "fulfilledDate": "2027-01-04T00:00:00-08:00",
+>   "term": 24,
+>   "termMode": "M",
+>   "termAction": 1,
+>   "alignToCycle": true,
+>   "followOnTerm": { "termAligned": false, "termType": 1 },
+>   "overridenVariableDiscount": "10",
+>   "discountCycle": 3
+> }
+> ```
+>
+> `referenceId` is the price plan's ID, not its code. The last two fields take 10% off for three
+> cycles; leave them out for no discount. The spelling `overridenVariableDiscount` is OneBill's. Run
+> **Validate** first to see the price before discounts. The quote PDF names your API login
+> as the contact, so give that login a name and email address your customers can use.
+
 ### Subscriber
 - Create, Get, Get Many, Update, Close, Suspend, Resume, Reopen
 - Get Balance, Get Payment Method Status, Get Subscriptions, Get Documents

@@ -41,6 +41,7 @@ import {
 	oneBillApiRequestAllItems,
 } from './GenericFunctions';
 
+import { activationLines, hasOffset, ORDER_STATE_NUMBERS, orderAttributeList } from './OrderRequests';
 import {
 	PENDING_BILLING,
 	QUOTE_CREATED,
@@ -1039,6 +1040,18 @@ async function discardOrder(this: IExecuteFunctions, i: number): Promise<IDataOb
 	return { deleted: true };
 }
 
+/** A OneBill timestamp. Without an offset, OneBill's own time zone could move it to the day before. */
+function dateWithOffset(this: IExecuteFunctions, i: number, value: string, field: string): string {
+	const text = String(value).trim();
+	if (!hasOffset(text)) {
+		throw new NodeOperationError(this.getNode(), `'${field}' needs a date, a time and a UTC offset`, {
+			itemIndex: i,
+			description: 'For example 2027-01-04T00:00:00-08:00. Use the offset that OneBill shows on its own dates.',
+		});
+	}
+	return text;
+}
+
 async function handleOrder(
 	this: IExecuteFunctions,
 	operation: string,
@@ -1073,10 +1086,21 @@ async function handleOrder(
 			orderElement: parseJsonField(this.getNode(), this.getNodeParameter('orderElements', i) as string, 'Order Elements'),
 		};
 		const additionalFields = this.getNodeParameter('additionalFields', i) as IDataObject;
-		if (additionalFields.orderAttributes) {
-			additionalFields.orderAttributes = parseJsonField(this.getNode(), additionalFields.orderAttributes as string, 'Order Attributes');
+		const { orderAttributes, orderState, expiryDate, note, ...rest } = additionalFields;
+		Object.assign(body, rest);
+		if (orderAttributes) {
+			const list = orderAttributeList(parseJsonField(this.getNode(), orderAttributes as string, 'Order Attributes'));
+			if (!list) {
+				throw new NodeOperationError(this.getNode(), "'Order Attributes' must be a JSON object of names and values", {
+					itemIndex: i,
+					description: 'For example {"Project Code": "P-100"}. An array of objects with "parameter" and "value" works too.',
+				});
+			}
+			if (list.length > 0) body.orderAttribute = list;
 		}
-		Object.assign(body, additionalFields);
+		if (orderState) body.orderState = ORDER_STATE_NUMBERS[orderState as string] ?? orderState;
+		if (note) body.note = note;
+		if (expiryDate) body.expiryDate = dateWithOffset.call(this, i, expiryDate as string, 'Expiry Date');
 		return await oneBillApiRequest.call(this, 'POST', '/rest/OrderService/v1/order', body);
 	}
 
@@ -1258,11 +1282,18 @@ async function handleOrder(
 
 	if (operation === 'activate') {
 		const orderNumber = this.getNodeParameter('orderNumber', i) as string;
-		return await oneBillApiRequest.call(
-			this,
-			'PUT',
-			`/rest/OrderService/v1/orders/${encodeURIComponent(orderNumber)}/activate`,
-		);
+		const date = this.getNodeParameter('activationDate', i, '') as string;
+		const fulfilledDate = date ? dateWithOffset.call(this, i, date, 'Activation Date') : undefined;
+		const endpoint = `/rest/OrderService/v1/orders/${encodeURIComponent(orderNumber)}`;
+		const order = await oneBillApiRequest.call(this, 'GET', endpoint);
+		const orderElement = activationLines(order, fulfilledDate);
+		if (orderElement.length === 0) {
+			throw new NodeOperationError(this.getNode(), `Order '${orderNumber}' has no lines that are pending billing`, {
+				itemIndex: i,
+				description: 'Only lines that are pending billing can be activated. To turn a quote into an order first, use Convert Quote to Order.',
+			});
+		}
+		return await oneBillApiRequest.call(this, 'PUT', `${endpoint}/activate`, { accountNumber: order.accountNumber, orderElement });
 	}
 
 	if (operation === 'convertQuote') {
