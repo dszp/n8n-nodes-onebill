@@ -59,9 +59,9 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 > that are active, started and not ended.
 
 
-> ⚠️ **Creating a quote can put it in DocuSign.** On a live tenant with the DocuSign integration on, a
-> quote created through the API got a DocuSign envelope, and DocuSign emailed a "Voided" notice when it
-> was discarded. No setting that prevents it is known. Try it on a test account first.
+> ⚠️ **Turn off OneBill's DocuSign integration before you create quotes with this node.** With it on, a
+> quote created through the API got a DocuSign envelope that nothing in OneBill's response showed, and
+> DocuSign emailed a "Voided" notice when the quote was discarded. With it off, neither happened.
 
 > **Changing, converting and discarding a quote.** **Update Quote Fields** and **Convert Quote to
 > Order** read the quote, send every line back, then read it again and fail if anything else changed.

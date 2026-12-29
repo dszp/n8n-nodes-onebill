@@ -8,8 +8,8 @@ not been run inside n8n yet.
 ### Fixed
 
 - **Order > Create** can create a quote. **Order State** sent `ACTIVE` or `QUOTE`, and now sends OneBill's
-  numbers: `1005` places an order that is pending billing, and `1034` creates a quote. **Creating a quote can
-  put it in DocuSign**, if that integration is on in OneBill.
+  numbers: `1005` places an order that is pending billing, and `1034` creates a quote. **Turn off
+  OneBill's DocuSign integration first**: with it on, a quote created through the API gets a DocuSign envelope.
 - **Order > Create** sends **Order Attributes** in the form OneBill reads. They were sent under a name it
   does not use. Enter a JSON object of names and values, such as `{"Project Code": "P-100"}`.
 - **Order > Activate** names each line that is pending billing, with its date. It sent an empty request
