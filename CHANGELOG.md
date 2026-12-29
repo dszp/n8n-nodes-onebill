@@ -11,6 +11,8 @@ sends the same request as that quote, and has not been run there itself.
   Quote, which is easy to miss.
 - **Order > Create** has **Custom Fields**, where you add each order custom field as a name and a value.
   **Order Attributes** still takes the same values as JSON.
+- **Custom Fields** on Create, Create Quote and Update Quote Fields has a list of field names, taken from your 15
+  most recent quotes and 10 most recent orders. For any other field, choose **By Name** and type it.
 
 ### Fixed
 

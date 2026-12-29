@@ -73,7 +73,9 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 > adds a second copy of the line or resets its term, and still answers `OK`.
 
 > **Creating a quote.** Run **Create Quote**. **Create** places an order, unless you set its **Order State** field
-> to Quote. **Custom Fields** sets your order custom fields. Each line looks like this:
+> to Quote. **Custom Fields** sets your order custom fields. Its list shows the fields
+> found on your most recent quotes and orders, because OneBill does not list them. For any other field,
+> choose **By Name**. Each line looks like this:
 >
 > ```json
 > {

@@ -83,6 +83,32 @@ export const orderOperations: INodeProperties[] = [
 	},
 ];
 
+// OneBill has no list of the declared order custom fields, so the list holds names found on recent orders and quotes.
+const orderCustomFieldName: INodeProperties = {
+	displayName: 'Name',
+	name: 'name',
+	type: 'resourceLocator',
+	required: true,
+	default: { mode: 'list', value: '' },
+	description:
+		'The list shows the fields found on your most recent quotes and orders. For a field that none of them has, choose By Name.',
+	modes: [
+		{
+			displayName: 'From List',
+			name: 'list',
+			type: 'list',
+			typeOptions: { searchListMethod: 'searchOrderCustomFields', searchable: true },
+		},
+		{
+			displayName: 'By Name',
+			name: 'name',
+			type: 'string',
+			placeholder: 'e.g. Project Code',
+			hint: 'The label of the field, exactly as it appears in OneBill',
+		},
+	],
+};
+
 // Shared by Create and Create Quote.
 const customFieldsOption: INodeProperties = {
 	displayName: 'Custom Fields',
@@ -97,15 +123,7 @@ const customFieldsOption: INodeProperties = {
 			displayName: 'Field',
 			name: 'field',
 			values: [
-				{
-					displayName: 'Name',
-					name: 'name',
-					type: 'string',
-					required: true,
-					default: '',
-					placeholder: 'e.g. Project Code',
-					description: 'The label of the field, exactly as it appears in OneBill',
-				},
+				orderCustomFieldName,
 				{
 					displayName: 'Value',
 					name: 'value',
@@ -403,15 +421,7 @@ export const orderFields: INodeProperties[] = [
 						displayName: 'Field',
 						name: 'field',
 						values: [
-							{
-								displayName: 'Name',
-								name: 'name',
-								type: 'string',
-								required: true,
-								default: '',
-								placeholder: 'e.g. Project Code',
-								description: 'The label of the field, exactly as it appears in OneBill',
-							},
+							orderCustomFieldName,
 							{
 								displayName: 'Value',
 								name: 'value',

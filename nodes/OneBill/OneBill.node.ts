@@ -2,6 +2,7 @@ import type {
 	IExecuteFunctions,
 	IDataObject,
 	ILoadOptionsFunctions,
+	INodeListSearchResult,
 	INode,
 	INodeExecutionData,
 	INodePropertyOptions,
@@ -41,8 +42,9 @@ import {
 	oneBillApiRequestAllItems,
 } from './GenericFunctions';
 
-import { activationLines, customFieldRows, hasOffset, ORDER_STATE_NUMBERS, orderAttributeList } from './OrderRequests';
+import { activationLines, customFieldNames, customFieldRows, hasOffset, ORDER_STATE_NUMBERS, orderAttributeList } from './OrderRequests';
 import {
+	type OrderAttribute,
 	PENDING_BILLING,
 	QUOTE_CREATED,
 	quoteWriteBody,
@@ -227,6 +229,30 @@ export class OneBill implements INodeType {
 	};
 
 	methods = {
+		listSearch: {
+			async searchOrderCustomFields(this: ILoadOptionsFunctions, filter?: string): Promise<INodeListSearchResult> {
+				const recent = async (qs: IDataObject): Promise<IDataObject[]> => {
+					const response = await oneBillApiRequest.call(this, 'GET', '/rest/OrderService/v1/orders', {}, { startCount: 0, ...qs });
+					return ((response.order ?? []) as IDataObject[]).slice(0, qs.resultCount as number);
+				};
+				// The order search leaves quotes out, so they are searched for by state. Both come newest first.
+				const found = await Promise.all([
+					recent({ resultCount: 15, searchBy: 'state', searchString: String(QUOTE_CREATED) }),
+					recent({ resultCount: 10 }),
+				]);
+				const orders = await Promise.all(
+					found.flat().map(async (row) => {
+						try {
+							return await oneBillApiRequest.call(this, 'GET', `/rest/OrderService/v1/orders/${encodeURIComponent(String(row.orderNumber))}`);
+						} catch {
+							// One unreadable order should not empty the list.
+							return {};
+						}
+					}),
+				);
+				return { results: customFieldNames(orders, filter).map((name) => ({ name, value: name })) };
+			},
+		},
 		loadOptions: {
 			async getCustomFieldGroups(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 				const attributes = await loadDeclaredAttributes.call(this);
@@ -1051,6 +1077,15 @@ function dateWithOffset(this: IExecuteFunctions, i: number, value: string, field
 	return text;
 }
 
+/** The Custom Fields rows, each with a name. */
+function orderCustomFields(this: IExecuteFunctions, i: number, input: unknown): OrderAttribute[] {
+	const rows = customFieldRows(input);
+	if (rows.some((row) => row.parameter === '')) {
+		throw new NodeOperationError(this.getNode(), "Every row in 'Custom Fields' needs a 'Name'", { itemIndex: i });
+	}
+	return rows;
+}
+
 async function handleOrder(
 	this: IExecuteFunctions,
 	operation: string,
@@ -1087,7 +1122,7 @@ async function handleOrder(
 		const additionalFields = this.getNodeParameter('additionalFields', i) as IDataObject;
 		const { orderAttributes, customFields, orderState, expiryDate, note, ...rest } = additionalFields;
 		Object.assign(body, rest);
-		let attributes = customFieldRows(customFields);
+		let attributes = orderCustomFields.call(this, i, customFields);
 		if (orderAttributes) {
 			const list = orderAttributeList(parseJsonField(this.getNode(), orderAttributes as string, 'Order Attributes'));
 			if (!list) {
@@ -1309,7 +1344,7 @@ async function handleOrder(
 
 	if (operation === 'updateQuoteFields') {
 		const fields = this.getNodeParameter('quoteFields', i, {}) as IDataObject;
-		const orderAttribute = customFieldRows(fields.customFields);
+		const orderAttribute = orderCustomFields.call(this, i, fields.customFields);
 		const changes: QuoteChanges = {
 			...(fields.orderName ? { orderName: fields.orderName as string } : {}),
 			orderAttribute,

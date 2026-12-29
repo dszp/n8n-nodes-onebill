@@ -17,10 +17,22 @@ export function orderAttributeList(input: unknown): OrderAttribute[] | undefined
 	return Object.entries(input).map(([parameter, value]) => ({ parameter, value: String(value ?? '') }));
 }
 
-/** Order custom fields from the Custom Fields rows in the editor. */
+/** Order custom fields from the Custom Fields rows in the editor. The name is text in workflows saved before 0.6.2. */
 export function customFieldRows(input: unknown): OrderAttribute[] {
 	const rows = ((input as IDataObject | undefined)?.field ?? []) as IDataObject[];
-	return rows.map((row) => ({ parameter: String(row.name), value: String(row.value ?? '') }));
+	return rows.map(({ name, value }) => {
+		const parameter = typeof name === 'object' && name !== null ? (name as IDataObject).value : name;
+		return { parameter: String(parameter ?? '').trim(), value: String(value ?? '') };
+	});
+}
+
+/** The custom field names found on these orders, sorted, optionally only those containing `filter`. */
+export function customFieldNames(orders: IDataObject[], filter = ''): string[] {
+	const names = orders.flatMap((o) => ((o.orderAttribute ?? []) as IDataObject[]).map((a) => String(a.parameter ?? '')));
+	const wanted = filter.toLowerCase();
+	return [...new Set(names)]
+		.filter((n) => n !== '' && n.toLowerCase().includes(wanted))
+		.sort((a, b) => a.localeCompare(b));
 }
 
 /** Whether a timestamp names a date, a time and a UTC offset. */
