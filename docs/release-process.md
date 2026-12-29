@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - All changes committed and pushed to `main`
-- `package.json` version and `OneBill.node.json` `nodeVersion` already bumped and matching
+- `package.json` and `package-lock.json` version already bumped (`npm version <x> --no-git-tag-version`)
 - CHANGELOG.md updated with the new version entry
 - CI passing on `main`
 - npm OIDC trusted publishing configured for `@dszp/n8n-nodes-onebill`

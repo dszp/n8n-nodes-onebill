@@ -26,8 +26,18 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 > `state` (a number) and the status keeps its spaces; a single read renames it to `orderState`
 > (a string), removes the spaces (`Pending Billing` becomes `PendingBilling`), and reports an
 > expired quote as `1007` rather than `1034`. An expression comparing a status literal works
-> while iterating a list and stops working after a Get. Treat `1002`, `1007` and `1034` as
-> "is a quote".
+> while iterating a list and stops working after a Get.
+>
+> | Number | Meaning |
+> |---|---|
+> | `1035` | Quote Draft: saved, not created yet |
+> | `1034` | Quote Created (in a list, also an expired quote) |
+> | `1002` | Quote Sent to the subscriber (in a list, sometimes an expired quote) |
+> | `1020` | Quote Verified: signed through OneBill's own e-signature step |
+> | `1007` | Quote Expired, on a single read only |
+> | `1009` | Quote Deleted: a discarded quote or order. No search lists it; Get still returns it |
+> | `1005` | Pending Billing: an order that is placed and not activated |
+> | `1006` | Billing Active |
 
 > **`netAmount` includes tax** — the opposite of the usual convention. Use `subtotal` for the
 > pre-tax figure. `currency` is a symbol (`$`), not an ISO code.
@@ -48,6 +58,15 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 > `ACTIVE`. Product > Get Many > **Sellable Only** reads each product in full and keeps only plans
 > that are active, started and not ended.
 
+
+> **Changing, converting and discarding a quote.** **Update Quote Fields** and **Convert Quote to
+> Order** read the quote, send every line back, then read it again and fail if anything else changed.
+> They accept only a quote in Quote Created with no order-level discount, no add-ons, and no line whose
+> term is followed by another term. Update Quote Fields creates a new quote version. Convert leaves the
+> order pending billing; activating it is a separate step. **Discard** is permanent, and accepts only new
+> quotes in Quote Created and new orders in Pending Billing. **Update Quote** sends the JSON you write
+> with none of these checks: each existing line needs its `elementId` and its term fields, or OneBill
+> adds a second copy of the line or resets its term, and still answers `OK`.
 
 ### Subscriber
 - Create, Get, Get Many, Update, Close, Suspend, Resume, Reopen
@@ -75,7 +94,7 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 ### Ticket
 - Create, Get, Update, Get History
 
-### Partner
+### Partner/Agent
 - Create, Get, Update, Delete, Delete Contacts, Suspend, Resume
 
 ### Vendor
@@ -96,7 +115,7 @@ To use this node, you need the following credentials from your OneBill account:
 
 ## API Coverage
 
-The OneBill API has approximately 135 endpoints across 13 services. This node currently implements 56 operations across 10 resources (~41% coverage), focusing on the most common billing and subscription management tasks.
+This node has 60 operations across 10 resources, for the most common billing and subscription management tasks. They call 7 of the 13 services in OneBill's API. Two of the calls, Get Quote Document and Discard, work but are not in OneBill's developer guide.
 
 ### Implemented Endpoints
 
@@ -115,23 +134,24 @@ The OneBill API has approximately 135 endpoints across 13 services. This node cu
 
 ### Not Yet Implemented
 
-| Service | Endpoints | Description |
+| Service | Calls in OneBill's guide | Description |
 |---------|-----------|-------------|
-| **PromotionService** | ~13 | Coupon, Discount, Grant, Trial, Counter CRUD |
-| **RuleService** | ~48 | Rules for billing, collections, late fees, order validation, etc. |
-| **UserService** | 5 | User CRUD and roles listing |
+| **PromotionService** | 22 | Coupon, Discount, Grant, Trial, Counter CRUD |
+| **RuleService** | 61 | Rules for billing, collections, late fees, order validation, etc. |
+| **UserService** | 6 | User CRUD and roles listing |
 | **UtilityService** | 3 | Transaction and usage exports |
 | **BillingService** | 1 | Transaction-level bill now |
-| **CommonService** | 1 | Custom lists with hierarchy |
+| **CommonService** | 1 | Custom lists, such as ticket incident types |
 
 Additional missing operations on implemented services:
 
 | Service | Missing Operations |
 |---------|-------------------|
-| **SubscriberService** | Bill, Get Documents, Swap/Modify Provisioning Attributes |
+| **SubscriberService** | Bill, Delete Bill Transactions, Upload Document, Swap/Modify Provisioning Attributes |
 | **OrderService** | Re-rate |
-| **ProductService** | Delete Price Plan, Resell Templates |
-| **TicketManagementService** | Templates, Classifications, Response Templates, Departments, Incident Types, Tags |
+| **PaymentService** | Delete Payment Profile |
+| **ProductService** | Delete Price Plan, Resell Templates, Resell |
+| **TicketManagementService** | Bulk Update, Edit Comment, Templates, Classifications, Response Templates, Departments, Incident Types, Tags |
 
 ## Resources
 

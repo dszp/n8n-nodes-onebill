@@ -4,7 +4,7 @@
 
 n8n community node for the OneBill billing and subscription management REST API. Published to npm as `@dszp/n8n-nodes-onebill`. Licensed MIT. Author: David Szpunar.
 
-- **Type**: Programmatic n8n node (not declarative) — chosen for custom OAuth2 password grant with SHA256 password hashing and mandatory X-OB-Tenant-Identifier header
+- **Type**: Programmatic n8n node (not declarative) — several operations read a record, change it, write it back and check the result
 - **Node API Version**: 1 (stable)
 - **Package manager**: npm
 - **TypeScript target**: ES2019, strict mode enabled
@@ -15,21 +15,19 @@ n8n community node for the OneBill billing and subscription management REST API.
 ```
 credentials/
   OneBillApi.credentials.ts    # Base URL, Tenant ID, Client Secret, Username, Password, Scope
-  oneBill.svg                  # Icon for credential dialog
+  oneBill.svg, oneBill.dark.svg
 nodes/OneBill/
   OneBill.node.ts              # Main node entry (resource/operation routing)
-  OneBill.node.json            # Codex metadata (category: Finance & Accounting)
-  oneBill.svg                  # Node icon
-  GenericFunctions.ts          # Token mgmt, HTTP helpers, pagination
-  descriptions/                # One file per resource (6 total)
-    SubscriberDescription.ts
-    OrderDescription.ts
-    InvoiceDescription.ts
-    PaymentDescription.ts
-    ProductDescription.ts
-    TicketDescription.ts
+  OneBill.node.json            # Codex metadata (`nodeVersion` stays `1.0`: it is the node type's version, not the package's)
+  oneBill.svg, oneBill.dark.svg
+  GenericFunctions.ts          # HTTP helper, in-band error check, pagination
+  Safety.ts                    # Strips payment details, sellable plans, the validate body
+  QuoteUpdate.ts               # What a quote write sends, refuses and checks afterwards
+  descriptions/                # One file per resource (10)
 openapi/                       # API reference (not shipped in npm package)
-  OneBill.OpenAPI3.0.json
+  OneBill.OpenAPI3.0.json      # Also .yaml
+docs/release-process.md        # How to release
+TODO.md                        # Every operation, done and not done
 ```
 
 ## Key Commands
@@ -40,17 +38,15 @@ npm run build        # Compile TypeScript (n8n-node build)
 npm run dev          # Launch n8n locally with this node loaded
 npm run lint         # Run n8n node linter
 npm run lint:fix     # Auto-fix lint issues
-npm run release      # Publish release via release-it
+npm pack             # Build the .tgz a release attaches; see docs/release-process.md
 ```
 
 ## Architecture & Key Patterns
 
-### Authentication (OAuth2 Password Grant)
-- POST `{baseUrl}/oauth/token` with query params: `grant_type=password`, `client_id={tenantId}`, `client_secret`, `username`, `password={sha256hex}`, `scope=trust`
-- Password is SHA256-hashed (Node.js `crypto.createHash('sha256')`) before sending
-- Returns `access_token` with `expires_in` (3600s = 1h)
-- Token cached in module-level `Map<tenantId:username, {token, expiresAt}>` with 5-min safety margin
-- Auto-refresh on 401 response (clear cache, re-authenticate once)
+### Authentication (OAuth2 password grant, in the credential)
+- `preAuthentication` in `OneBillApi.credentials.ts` sends `POST {baseUrl}/oauth/token` with query params `grant_type=password`, `client_id={tenantId}`, `client_secret`, `username`, `password={sha256hex}`, `scope`
+- n8n stores the token in the hidden `accessToken` field, and after a 401 logs in again and retries once. The node keeps no token cache.
+- Only an `https://` Base URL is accepted
 
 ### Required Headers (every API request)
 - `Authorization: Bearer {access_token}`
@@ -62,28 +58,29 @@ npm run release      # Publish release via release-it
 - Default: `https://app.onebillsoftware.com` (configurable in credentials)
 
 ### GenericFunctions.ts
-- `hashPassword(password)` — SHA256 hex digest
-- `getAccessToken(context, credentials)` — token acquisition with caching
-- `clearTokenCache(cacheKey)` — removes cached token
-- `oneBillApiRequest(method, endpoint, body, qs)` — authenticated request with Bearer token + tenant header
-- `oneBillApiRequestAllItems(method, endpoint, body, qs, dataKey, limit)` — GET-based pagination (startCount/resultCount)
+- `oneBillApiRequest(method, endpoint, body, qs, skipErrorCheck)` — authenticated request through `httpRequestWithAuthentication`
+- `assertNoApiError(response)` — OneBill reports most errors in the body of an HTTP 200, so every response goes through this unless the caller handles the error itself
+- `oneBillApiRequestAllItems(method, endpoint, body, qs, dataKey, limit)` — GET pagination. It ends on a short page, because `totalCount` is missing on some endpoints
+
+### Rules that came from measuring the API
+- **No card or bank details leave the node.** `stripPaymentDetails` runs on every output item. Do not add an operation that returns `payInfo`.
+- **Quote writes** (`QuoteUpdate.ts`): every line carries its `elementId` and term fields, what follows a term is sent as `followOnTerm` (OneBill returns it as `followOnTermDetails`), and the order is read back and compared. Cases that were not verified live are refused before anything is sent.
+- `QuoteUpdate.ts` mirrors `src/quoteUpdate.ts` in `@dszp/onebill-lib`. **This node takes no runtime dependencies**, so copy a fix to both.
+- The OpenAPI file is a converted Postman collection and is incomplete: it drops the saved examples and some working calls. Check https://dev.onebillsoftware.com/ as well.
 
 ### API Patterns
 - **List endpoints use GET** with query params for pagination (`startCount`, `resultCount`, `countRequired`)
 - **API path pattern**: `/rest/{ServiceName}/v1/{resource}`
 - **Services**: ProductService, PromotionService, OrderService, SubscriberService, PartnerService, PaymentService, InvoiceService, BillingService, TicketManagementService, RuleService, UserService, UtilityService, CommonService
 
-### Resources (6 in v0.0.1)
-Subscriber, Order, Invoice, Payment, Product, Ticket
-
-### Future Resources (planned)
-Bundle, Lead, Partner, Vendor, Promotions (Coupon, Discount, Grant, Trial, Counter), Rules, User, Utility
+### Resources (10)
+Subscriber, Lead, Order, Invoice, Payment, Product, Bundle, Ticket, Partner/Agent, Vendor. `TODO.md` lists the operations, known problems and what is not implemented (Promotions, Rules, User, Utility, Billing, Common).
 
 ### Node Features
 - `usableAsTool: true` for AI agent compatibility
 - `continueOnFail()` error handling on every item
 - `constructExecutionMetaData` for proper item linking
-- Delete/Close operations return `{ deleted: true }`
+- Delete, Close and Discard operations return `{ deleted: true }`
 - `returnAll`/`limit` pattern on all list operations
 
 ## Code Style & Conventions
@@ -96,7 +93,7 @@ Bundle, Lead, Partner, Vendor, Promotions (Coupon, Discount, Grant, Trial, Count
 ### Linting
 - ESLint flat config (`eslint.config.mjs`) with n8n node linter rules via `@n8n/node-cli`
 - Must pass lint before publishing: `npm run lint`
-- One suppression: `no-deprecated-workflow-functions` for credential test (ICredentialTestFunctions only exposes `helpers.request`)
+- The package is `strict` in its `n8n` block: do not edit `eslint.config.mjs`
 
 ### TypeScript
 - Strict mode with all checks enabled
@@ -115,8 +112,9 @@ Detailed n8n development standards are in `.claude/rules/` (auto-loaded when edi
 
 ## CI/CD
 
-- **No automated tests** — testing is manual via `npm run dev` against OneBill instances
-- CI workflow TBD
+- **No automated tests** — testing is manual via `npm run dev` against a OneBill tenant
+- `ci.yml` runs lint and build on pull requests and on `main`
+- `release-publish.yml` publishes to npm, with provenance, when a GitHub Release is published. npm can take a few minutes to list the version after the job succeeds.
 
 ## Key Documentation Links
 
@@ -126,8 +124,7 @@ Detailed n8n development standards are in `.claude/rules/` (auto-loaded when edi
 
 ## Development Notes
 
-- OneBill API version: 1.0.0
-- The full API has 182 operations across 13 services; v0.0.1 implements the 6 most common resources
+- OneBill API version: 1.0.0. The OpenAPI file lists 182 operations across 13 services
 - Complex nested structures (order elements, price plans) are exposed as JSON input fields
 - Partner proxy header (`proxy_accountNumber`) support planned for future versions
 - See `CHANGELOG.md` for version history

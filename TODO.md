@@ -1,10 +1,10 @@
 # TODO - OneBill n8n Node API Coverage
 
-## Currently Implemented (v0.1.0)
+## Currently Implemented (v0.6.0)
 
-58 operations across 10 resources covering core billing, partner, and product workflows.
+60 operations across 10 resources covering core billing, partner, and product workflows.
 
-### Subscriber (14 operations)
+### Subscriber (16 operations)
 - [x] Create — `POST /rest/SubscriberService/v1/subscriber`
 - [x] Get — `GET /rest/SubscriberService/v1/subscribers/{accountNumber}`
 - [x] Get Many — `GET /rest/SubscriberService/v1/subscribers`
@@ -14,6 +14,8 @@
 - [x] Resume — `PUT /rest/SubscriberService/v1/subscribers/{accountNumber}/resume`
 - [x] Reopen — `POST /rest/SubscriberService/v1/subscribers/reopen/{accountNumber}`
 - [x] Get Balance — `GET /rest/SubscriberService/v1/subscribers/{accountNumber}/balance`
+- [x] Get Payment Method Status — `GET /rest/SubscriberService/v1/subscribers/{accountNumber}` (returns only whether a method is on file, and its kind)
+- [x] Get Documents — `GET /rest/SubscriberService/v1/subscribers/{accountNumber}/documents`
 - [x] Get Subscriptions — `GET /rest/SubscriberService/v1/subscribers/{accountNumber}/subscriptions`
 - [x] Add Contact — GET-then-PUT on `/rest/SubscriberService/v1/subscribers/{accountNumber}`
 - [x] Get Contacts — `GET /rest/SubscriberService/v1/subscribers/{accountNumber}` (extracts contact array)
@@ -27,7 +29,7 @@
 - [x] Update — `PUT /rest/SubscriberService/v1/leads/{accountNumber}`
 - [x] Convert to Subscriber — `POST /rest/SubscriberService/v1/subscribers/{accountNumber}/leadToSubscriber`
 
-### Order (8 operations)
+### Order (10 operations)
 - [x] Create — `POST /rest/OrderService/v1/order`
 - [x] Get — `GET /rest/OrderService/v1/orders/{orderNumber}`
 - [x] Get Many — `GET /rest/OrderService/v1/orders`
@@ -37,6 +39,7 @@
 - [x] Update Quote Fields — GET-then-PUT on `/rest/OrderService/v1/orders/{orderNumber}`
 - [x] Convert Quote to Order — GET-then-PUT on `/rest/OrderService/v1/orders/{orderNumber}`
 - [x] Discard — `PUT /rest/OrderService/v1/orders/{orderNumber}/deleteOrder?orderState=` (not in OneBill's guide)
+- [x] Get Quote Document — `GET /rest/OrderService/v1/orders/{orderNumber}/quoteDocument` (not in OneBill's guide)
 
 ### Invoice (3 operations)
 - [x] Get — `GET /rest/InvoiceService/v1/invoices/{invoiceNumber}`
@@ -85,9 +88,18 @@
 
 ## Not Yet Implemented
 
+### Check These First
+
+Existing Order operations whose requests do not match what OneBill's guide shows:
+- [ ] **Create > Order State** sends `ACTIVE` or `QUOTE`. The guide's examples send numbers: `1005` places an order, and `1034` is Quote Created.
+- [ ] **Create > Order Attributes** sends an object named `orderAttributes`. OneBill reads a list named `orderAttribute`, each item `{parameter, value}`.
+- [ ] **Activate** sends no body. The guide, and OneBill's own Start Billing button, send each line's `elementId`, `fulfilledDate` and `actionType`, which is also how an activation date is chosen.
+- [ ] Run Convert Quote to Order, Update Quote Fields and Discard inside n8n. Their requests are checked against a live tenant; the operations are not.
+
 ### Existing Resource Gaps
 
 #### SubscriberService — Additional Operations
+- [ ] Upload Document — `POST /rest/SubscriberService/v1/subscribers/{accountNumber}/document` (works, not in OneBill's guide; OneBill has no way to delete one)
 - [ ] Generate Bill — `POST /rest/SubscriberService/v1/subscribers/{accountNumber}/bill`
 - [ ] Delete Bill Transactions — `DELETE /rest/SubscriberService/v1/subscribers/{accountNumber}/bills/{billNumber}/transactions`
 - [ ] Swap Provisioning Attributes — `PUT /rest/SubscriberService/v1/subscribers/subscriptions/swapProvisioningAttributes`
@@ -112,6 +124,7 @@
 - [ ] Get Many Vendors — `GET /rest/PartnerService/v1/vendors` (if list endpoint exists)
 
 #### TicketManagementService — Additional Operations
+- [ ] Edit Comment — `PUT /rest/TicketManagementService/v1/tickets/{ticketNumber}`
 - [ ] Bulk Update Tickets — `PUT /rest/TicketManagementService/v1/tickets`
 - [ ] Get Incident Types — `GET /rest/TicketManagementService/v1/getIncidentTypes`
 - [ ] Get Incident Sub-Types — `GET /rest/TicketManagementService/v1/getIncidentSubTypes/{incidentTypeId}`
@@ -208,7 +221,7 @@ Note: The OpenAPI spec lists many context-specific endpoints (e.g. `POST /rest/R
 9. BillingService / UtilityService / CommonService
 
 ### Security Improvements
-- [ ] Test whether OneBill's `/oauth/token` endpoint accepts credentials in the POST body (`application/x-www-form-urlencoded`) instead of query parameters. Currently credentials are sent as query string params in `GenericFunctions.ts`, which can appear in proxy/server logs. If the API accepts body params, switch from `qs` to `body` with `URLSearchParams`. If not, add a code comment explaining the API requirement. (Ref: security review, 2026-03-22)
+- [ ] Test whether OneBill's `/oauth/token` endpoint accepts credentials in the POST body (`application/x-www-form-urlencoded`) instead of query parameters. Currently credentials are sent as query string params by `preAuthentication` in `credentials/OneBillApi.credentials.ts`, which can appear in proxy/server logs. If the API accepts body params, switch from `qs` to `body` with `URLSearchParams`. If not, add a code comment explaining the API requirement. (Ref: security review, 2026-03-22)
 
 ### Additional Notes
 - The Subscriber resource has an "address" array with multiple addresses. Separate direct review/editing of these would be beneficial, similar to the Contact operations added in v0.1.0.

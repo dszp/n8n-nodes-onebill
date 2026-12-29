@@ -2,15 +2,8 @@
 
 ## Version Bump Checklist
 
-When bumping the package version (in `package.json`), **always** update these files in the same change:
+1. **`package.json`** and **`package-lock.json`** — run `npm version <x.y.z> --no-git-tag-version`, which updates both
+2. **`CHANGELOG.md`** — a `## x.y.z (YYYY-MM-DD)` heading for the version
 
-1. **`package.json`** — `"version"` field (primary source of truth)
-2. **`nodes/OneBill/OneBill.node.json`** — `"nodeVersion"` field (must match `package.json` version)
-
-Both versions must stay in sync. The codex `nodeVersion` controls how n8n's node panel displays the version.
-
-## How to Bump
-
-- Use `npm version patch|minor|major` or edit `package.json` manually
-- Immediately update `OneBill.node.json` `nodeVersion` to match
-- Never commit a version change in `package.json` without updating `nodeVersion`
+Leave `nodeVersion` in `nodes/OneBill/OneBill.node.json` at `1.0`. It names the node type's version
+(`version` in the node's description), not the package's, and n8n does not read it.
