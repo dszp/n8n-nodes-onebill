@@ -15,7 +15,7 @@ export const orderOperations: INodeProperties[] = [
 			{
 				name: 'Activate',
 				value: 'activate',
-				description: 'Activate a pending order',
+				description: 'Start billing for the lines of an order that are pending billing',
 				action: 'Activate an order',
 			},
 			{
@@ -27,7 +27,7 @@ export const orderOperations: INodeProperties[] = [
 			{
 				name: 'Create',
 				value: 'create',
-				description: 'Create a new order',
+				description: 'Create a new order or quote',
 				action: 'Create an order',
 			},
 			{
@@ -121,7 +121,7 @@ export const orderFields: INodeProperties[] = [
 			},
 		},
 		description:
-			'The order elements as a JSON array. Each element specifies a product/bundle, quantity, and optional attributes.',
+			'The order lines as a JSON array. Each line needs type ("2" for a price plan), referenceId (the price plan ID, not its code), actionType, quantity and fulfilledDate. Send what follows a term as followOnTerm, not followOnTermDetails.',
 	},
 	{
 		displayName:
@@ -164,6 +164,15 @@ export const orderFields: INodeProperties[] = [
 				description: 'A coupon code to apply to the order',
 			},
 			{
+				displayName: 'Expiry Date',
+				name: 'expiryDate',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. 2027-01-31T00:00:00-08:00',
+				description:
+					'When a quote stops being valid. Include the UTC offset that OneBill shows on its own dates. Defaults to the period set in OneBill.',
+			},
+			{
 				displayName: 'Generate Invoice Immediately',
 				name: 'generateInvoiceImmediately',
 				type: 'boolean',
@@ -171,11 +180,21 @@ export const orderFields: INodeProperties[] = [
 				description: 'Whether to generate an invoice immediately after the order is placed',
 			},
 			{
+				displayName: 'Note',
+				name: 'note',
+				type: 'string',
+				typeOptions: { rows: 3 },
+				default: '',
+				description: 'A note printed on the quote. Line breaks are kept.',
+			},
+			{
 				displayName: 'Order Attributes (JSON)',
 				name: 'orderAttributes',
 				type: 'json',
 				default: '{}',
-				description: 'Additional order attributes as a JSON object',
+				placeholder: 'e.g. {"Project Code": "P-100"}',
+				description:
+					'Values for the order custom fields declared in your OneBill account, as a JSON object of names and values. A JSON array of objects with "parameter" and "value" works too.',
 			},
 			{
 				displayName: 'Order Name',
@@ -193,7 +212,8 @@ export const orderFields: INodeProperties[] = [
 					{ name: 'Quote', value: 'QUOTE' },
 				],
 				default: 'ACTIVE',
-				description: 'Whether to place the order as active or as a quote',
+				description:
+					'Active places an order that is pending billing. Quote creates a quote. If you do not add this field, OneBill decides.',
 			},
 		],
 	},
@@ -213,6 +233,25 @@ export const orderFields: INodeProperties[] = [
 				operation: ['get', 'activate', 'convertQuote', 'discard', 'updateQuote', 'updateQuoteFields', 'getQuoteDocument'],
 			},
 		},
+	},
+
+	// ----------------------------------
+	//         order: activate
+	// ----------------------------------
+	{
+		displayName: 'Activation Date',
+		name: 'activationDate',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. 2027-01-04T00:00:00-08:00',
+		displayOptions: {
+			show: {
+				resource: ['order'],
+				operation: ['activate'],
+			},
+		},
+		description:
+			"The date billing starts, in the past or the future. Include the UTC offset that OneBill shows on the order's own dates. Leave empty to use the date on each line.",
 	},
 
 	// ----------------------------------
