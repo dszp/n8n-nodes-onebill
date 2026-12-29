@@ -14,6 +14,7 @@ export function orderAttributeList(input: unknown): OrderAttribute[] | undefined
 		return valid ? (input as OrderAttribute[]) : undefined;
 	}
 	if (typeof input !== 'object' || input === null) return undefined;
+	if (Object.values(input).some((v) => typeof v === 'object' && v !== null)) return undefined;
 	return Object.entries(input).map(([parameter, value]) => ({ parameter, value: String(value ?? '') }));
 }
 

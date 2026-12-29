@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.3 (2026-12-28)
+
+### Added
+
+- **Order > Create Quote** has **Order Attributes (JSON)**, as Create does. Use its array form for custom fields
+  with several values or groups: each object is sent to OneBill as you write it. That form has not been tried
+  on a live tenant.
+
+### Fixed
+
+- **Convert Quote to Order** and **Update Quote Fields** refuse a quote with a custom field that has several
+  values or is a group. They would have sent back one value per field, and could have dropped the others.
+- **Order Attributes** refuses a list or an object as a field's value, which it used to turn into text.
+
 ## 0.6.2 (2026-12-28)
 
 **Order > Create** made an order and a quote on a live tenant from inside n8n, using 0.6.1. **Create Quote**

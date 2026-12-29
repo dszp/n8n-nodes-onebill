@@ -154,6 +154,16 @@ const noteOption: INodeProperties = {
 	description: 'A note printed on the quote. Line breaks are kept.',
 };
 
+const orderAttributesOption: INodeProperties = {
+	displayName: 'Order Attributes (JSON)',
+	name: 'orderAttributes',
+	type: 'json',
+	default: '{}',
+	placeholder: 'e.g. {"Project Code": "P-100"}',
+	description:
+		'The same values as Custom Fields, as a JSON object of names and values. For fields with several values or groups, use a JSON array of objects with "parameter" and "value": each object is sent to OneBill as you write it. If a name is in both, Custom Fields is used.',
+};
+
 export const orderFields: INodeProperties[] = [
 	{
 		displayName:
@@ -250,15 +260,7 @@ export const orderFields: INodeProperties[] = [
 				description: 'Whether to generate an invoice immediately after the order is placed',
 			},
 			noteOption,
-			{
-				displayName: 'Order Attributes (JSON)',
-				name: 'orderAttributes',
-				type: 'json',
-				default: '{}',
-				placeholder: 'e.g. {"Project Code": "P-100"}',
-				description:
-					'The same values as Custom Fields, as a JSON object of names and values. A JSON array of objects with "parameter" and "value" works too. If a name is in both, Custom Fields is used.',
-			},
+			orderAttributesOption,
 			{
 				displayName: 'Order Name',
 				name: 'orderName',
@@ -313,6 +315,7 @@ export const orderFields: INodeProperties[] = [
 			customFieldsOption,
 			expiryDateOption,
 			noteOption,
+			orderAttributesOption,
 			{
 				displayName: 'Order Name',
 				name: 'orderName',
@@ -382,7 +385,7 @@ export const orderFields: INodeProperties[] = [
 	// ----------------------------------
 	{
 		displayName:
-			'Works on quotes in the Quote Created state with no order-level discount, no add-ons, and no line whose term is followed by another term. Other quotes are left unchanged and the item fails.',
+			'Works on quotes in the Quote Created state with no order-level discount, no add-ons, no custom field with several values or a group, and no line whose term is followed by another term. Other quotes are left unchanged and the item fails.',
 		name: 'quoteWriteNotice',
 		type: 'notice',
 		default: '',
